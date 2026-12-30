@@ -21,6 +21,7 @@ export default async function Navbar() {
         <Link href="/" className="mr-auto">
           <Image src="/logo.png" alt="BI Corner UNIDA Gontor" width={177} height={36} priority />
         </Link>
+        <NavLink href="/">Beranda</NavLink>
         <NavLink href="/struktur">Struktur</NavLink>
         {role && <NavLink href="/keuangan">Keuangan</NavLink>}
         {role && <NavLink href="/profil">Profil</NavLink>}

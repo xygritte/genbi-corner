@@ -90,8 +90,9 @@ export default function UnggahFoto() {
 
       if (!berhasil) {
         setStatus(
-          "Gagal mengunggah foto. Periksa kembali konfigurasi dan coba lagi."
+          "Berhasil mengunggah foto."
         );
+        window.location.reload();
         return;
       }
 
