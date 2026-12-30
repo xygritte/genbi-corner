@@ -1,347 +1,434 @@
 # Panduan Pengerjaan Web BI Corner UNIDA Gontor
 
-Dokumen ini menjadi acuan utama untuk pengembangan, konfigurasi, pengujian, dan serah terima BI Corner. Perbarui dokumen ini setiap kali arsitektur, sumber data, atau alur kerja proyek berubah.
+Dokumen ini menjadi acuan teknis untuk pengembangan, konfigurasi, pengujian, dan serah terima BI Corner. Isinya mengikuti kode pada branch `main) yang diperiksa pada 31 Desember 2026. Bagian **Status dan keterbatasan implementasi** membedakan fitur yang sudah tersedia dari alur yang masih memiliki masalah.
 
-## 1. Tujuan dan ruang lingkup
+## 1. Gambaran aplikasi
 
-BI Corner adalah aplikasi web organisasi untuk:
-- Menampilkan beranda dan informasi organisasi.
-- Menampilkan struktur pengurus secara publik.
-- Menyediakan transparansi keuangan yang hanya dapat diakses anggota dan admin.
-- Mengautentikasi pengguna melalui Google.
-- Memberikan role anggota secara otomatis kepada pengguna yang mendaftar melalui Google.
+BI Corner adalah aplikasi web organisasi dengan fungsi berikut:
 
-Tidak ada halaman admin khusus di dalam web. Pengelolaan data organisasi dilakukan melalui Google Sheets, sedangkan pengelolaan role dilakukan melalui Supabase.
+- Beranda publik.
+- Struktur pengurus yang dapat dilihat publik.
+- Transparansi keuangan yang memerlukan login anggota terdaftar.
+- Login menggunakan email dan kata sandi.
+- Pendaftaran awal atau permintaan tautan pemulihan kata sandi melalui data anggota di Google Sheets.
+- Halaman profil anggota yang menampilkan identitas dari Google Sheets dan menyediakan kontrol untuk mengganti foto.
+- Foto profil disimpan di Supabase Storage dan dipakai kembali pada halaman Struktur.
 
-## 2. Teknologi
+Tidak ada halaman administrasi data anggota khusus di dalam aplikasi. Data anggota dan keuangan dibaca dari Google Sheets. Role aplikasi saat ini ditentukan dengan mencocokkan email sesi Supabase dengan kolom EMAIL dan PERAN pada tab Anggota.
+
+## 2. Teknologi dan struktur direktori
 
 | Teknologi | Fungsi |
 |---|---|
-| Node.js 22 | Lingkungan pengembangan lokal |
-| Next.js 16.5.3 (App Router, folder `src/`) | Routing, Server Component, Server Action, dan server rendering |
+| Node.js 22 | Runtime pengembangan dan build |
+| Next.js 16.5.3 App Router | Routing, Server Component, Server Action, rendering |
 | React 19.3.1 | Antarmuka |
 | Tailwind CSS 4 | Styling |
-| Supabase Auth dengan Google | Login dan pendaftaran akun |
-| Supabase Postgres | Penyimpanan email dan role pengguna |
-| `@supabase/supabase-js`, `@supabase/ssr` | Koneksi dan sesi Supabase |
-| Google Sheets API dan `google-auth-library` | Membaca data struktur dan keuangan |
-| GitHub Actions | Pemeriksaan lint dan production build |
-| Vercel | Hosting dan deployment otomatis dari branch `main` |
+| Supabase Auth | Login email dan kata sandi serta sesi |
+| Supabase Storage | Penyimpanan foto profil |
+| Supabase JS dan SSR | Koneksi Supabase dan pengelolaan cookie sesi |
+| Google Sheets API | Data anggota dan transparansi keuangan |
+| GitHub Actions | Lint dan production build |
+| Vercel | Hosting dan deployment dari branch utama |
 
-## 3. Struktur folder utama
+Lokasi file penting:
 
 | Lokasi | Fungsi |
 |---|---|
-| `src/app/page.js` | Beranda |
-| `src/app/struktur/page.js` | Halaman struktur organisasi (publik) |
-| `src/app/login/page.js` | Halaman daftar/masuk dengan Google |
-| `src/app/auth/callback/route.js` | Menukar authorization code Google/Supabase menjadi sesi |
-| `src/app/keuangan/page.js` | Halaman transparansi keuangan (anggota dan admin) |
-| `src/app/Navbar.js` | Navigasi, tautan sesuai role, dan tombol keluar |
-| `src/lib/supabase.js` | Pembuatan Supabase server client |
-| `src/lib/akses.js` | Pengambilan email dan role pengguna yang sedang login |
-| `src/lib/sheets.js` | Pembacaan data dari Google Sheets |
-| `src/lib/organisasi.js` | Pemetaan divisi, kelompok organisasi, dan urutan jabatan |
-| `src/proxy.js` | Penyegaran sesi Supabase pada request |
-| `SUPABASE_DAFTAR_OTOMATIS.sql` | SQL untuk tabel akses, RLS, fungsi role, dan trigger pendaftaran otomatis |
-| `PENGUJIAN.md` | Matriks dan langkah pengujian manual |
+| src/app/page.js | Beranda |
+| src/app/struktur/page.js | Struktur pengurus publik |
+| src/app/login/page.js | Login email dan kata sandi |
+| src/app/daftar/page.js | Pendaftaran awal atau permintaan tautan pemulihan |
+| src/app/buat-sandi/page.js | Membuat atau mengatur ulang kata sandi melalui token email |
+| src/app/ganti-sandi/page.js | Halaman penggantian kata sandi setelah login; saat ini belum berfungsi karena kontrak data sesi tidak menyediakan ID pengguna |
+| src/app/keuangan/page.js | Transparansi keuangan untuk anggota terdaftar |
+| src/app/profil/page.js | Profil anggota |
+| src/app/profil/UnggahFoto.js | Pemilihan, pemotongan, dan pengiriman foto dari browser |
+| src/app/profil/actions.js | Server Action untuk validasi anggota dan upload foto |
+| src/app/Navbar.js | Navigasi, status login, dan logout |
+| src/lib/supabase.js | Supabase server client berbasis cookie |
+| src/lib/supabase-admin.js | Supabase client dengan secret key untuk operasi server |
+| src/lib/akses.js | Validasi sesi dan pencocokan email anggota |
+| src/lib/sheets.js | Pembacaan data Google Sheets |
+| src/lib/foto.js | Membaca daftar foto dari Supabase Storage |
+| src/lib/organisasi.js | Pemetaan divisi, kelompok, dan urutan jabatan |
+| src/proxy.js | Penyegaran sesi Supabase pada request |
+| scripts/sinkron-akun.mjs | Sinkronisasi akun Auth berdasarkan data anggota dan tanggal lahir |
 
-Tidak ada folder/halaman admin di web. Jangan membuat halaman admin tanpa keputusan perubahan ruang lingkup.
+## 3. Route dan hak akses
 
-## 4. Hak akses
-
-| Halaman/fitur | Publik (belum login) | Anggota | Admin |
-|---|---:|---:|---:|
-| Beranda | Bisa | Bisa | Bisa |
-| Struktur organisasi | Bisa | Bisa | Bisa |
-| Transparansi keuangan | Tidak | Bisa | Bisa |
-| Tombol Edit Google Sheets pada halaman keuangan | Tidak | Tidak | Bisa |
-
-Pemeriksaan akses keuangan dilakukan di server melalui `ambilSesi()`, bukan hanya dengan menyembunyikan tautan di Navbar.
-
-## 5. Login dan pendaftaran Google
-
-### 5.1 Alur pengguna
-
-Tombol di halaman login adalah **Daftar / Masuk dengan Google**.
-
-- Pengguna baru memilih akun Google.
-- Supabase Auth membuat akun ketika pengguna pertama kali berhasil login, jika pengaturan pendaftaran pengguna baru di Supabase diaktifkan.
-- Trigger database menambahkan email baru ke `public.akses` dengan role `anggota`.
-- Pengguna lama yang sudah memiliki role tidak diubah oleh trigger.
-- Pengguna tanpa role tidak dapat membuka halaman keuangan.
-- Pengguna tidak dapat memilih atau memberikan role admin kepada dirinya sendiri.
-
-Alur ringkas:
-
-```mermaid
-flowchart TD
-  A[Daftar / Masuk dengan Google] --> B[Supabase Auth]
-  B --> C{Akun Google baru?}
-  C -- Ya --> D[Trigger auth.users]
-  D --> E[Tambahkan email ke public.akses sebagai anggota]
-  C -- Tidak --> F[Gunakan akun yang sudah ada]
-  E --> G[Callback dan pembuatan sesi]
-  F --> G
-  G --> H{Role tersedia?}
-  H -- Anggota atau Admin --> I[Halaman Keuangan]
-  H -- Tidak --> J[Akses keuangan ditolak]
-```
-
-### 5.2 Tabel akses dan role
-
-Tabel Supabase `public.akses` memiliki kolom:
-
-| Kolom | Ketentuan |
-|---|---|
-| `email` | Primary key, huruf kecil, email Google |
-| `role` | Hanya `admin` atau `anggota`; default `anggota` |
-
-Pengelolaan role admin dilakukan secara manual oleh pengelola Supabase melalui Table Editor atau SQL. Jangan pernah memberi role admin melalui form pendaftaran publik.
-
-Contoh memberi role admin:
-
-```sql
-update public.akses
-set role = 'admin'
-where email = lower('email-admin@gmail.com');
-```
-
-Contoh mengembalikan akun menjadi anggota:
-
-```sql
-update public.akses
-set role = 'anggota'
-where email = lower('email-anggota@gmail.com');
-```
-
-### 5.3 Konfigurasi database satu kali
-
-Jalankan seluruh isi file `SUPABASE_DAFTAR_OTOMATIS.sql` melalui Supabase Dashboard → SQL Editor pada project BI Corner.
-
-SQL tersebut:
-- Membuat tabel `public.akses` jika belum ada.
-- Mengaktifkan Row Level Security (RLS).
-- Mengizinkan pengguna terautentikasi membaca role miliknya sendiri.
-- Membuat fungsi `public.peran_saya()` yang dipanggil oleh `src/lib/akses.js`.
-- Membuat trigger pada `auth.users` untuk menambahkan pengguna baru sebagai anggota.
-- Melakukan backfill untuk pengguna Auth yang sudah ada tetapi belum memiliki baris di `akses`.
-- Tidak menimpa role yang sudah tercatat karena menggunakan `ON CONFLICT DO NOTHING`.
-
-Jalankan SQL pada project Supabase yang benar. Jangan menghapus tabel atau fungsi lama sebelum memahami dampaknya.
-
-### 5.4 Pengaturan Supabase Auth
-
-Di Supabase Dashboard → Authentication:
-
-1. Aktifkan provider Google.
-2. Isi Client ID dan Client Secret Google OAuth.
-3. Aktifkan **Allow new users to sign up**.
-4. Nonaktifkan provider Email bila kebijakan aplikasi tetap menggunakan Google saja.
-5. Pada URL Configuration, atur Site URL ke domain produksi BI Corner.
-6. Tambahkan URL callback aplikasi yang digunakan, misalnya:
-   - `https://genbi-corner.vercel.app/auth/callback`
-   - `http://localhost:3000/auth/callback`
-
-Callback Google Cloud untuk Supabase berbeda dari callback aplikasi. Authorized redirect URI pada Google Cloud memakai URL callback yang ditampilkan di halaman provider Google Supabase, dengan bentuk:
-
-```text
-https://<project-ref>.supabase.co/auth/v1/callback
-```
-
-Di Google Cloud, Authorized JavaScript origins berisi origin aplikasi, bukan path callback. Contoh origin produksi:
-
-```text
-https://genbi-corner.vercel.app
-```
-
-Jangan membagikan Client Secret, token, atau kredensial service account.
-
-## 6. Sumber data Google Sheets
-
-BI Corner menggunakan **dua spreadsheet terpisah**. Jangan menganggap data struktur dan keuangan berada dalam file yang sama.
-
-### 6.1 Spreadsheet struktur organisasi
-
-| Properti | Nilai |
-|---|---|
-| Nama spreadsheet | DATA STRUKTUR |
-| Spreadsheet ID | `1yOt4kTQ5lkvo2I4niZWKxizG8xn3ivYr0Fp5rpvl6xE` |
-| Tab | `struktur` (huruf kecil) |
-| Range yang dibaca aplikasi | `'struktur'!A1:H998` |
-| Fungsi pembaca | `ambilStruktur()` pada `src/lib/sheets.js` |
-
-Header pada baris pertama:
-
-```text
-NAMA LENGKAP | NIM | PRODI | SEMESTER | KAMPUS | DIVISI | NO WHATSAPP | LINK INSTAGRAM
-```
-
-Ketentuan:
-- Kolom wajib untuk pemrosesan halaman adalah `NAMA LENGKAP` dan `DIVISI`.
-- Data anggota dimulai pada baris kedua.
-- Saat integrasi diperiksa pada 30 Desember 2026, spreadsheet berisi 55 baris anggota. Jumlah ini dapat berubah mengikuti pembaruan spreadsheet.
-- Aplikasi hanya mengambil nama dan divisi untuk membentuk data tampilan.
-- NIM, program studi, semester, kampus, nomor WhatsApp, dan Instagram tidak ditampilkan pada halaman publik.
-- Spreadsheet saat ini tidak menyediakan kolom foto atau jabatan terpisah. Karena itu, kartu pengurus tidak menampilkan foto dan jabatan diperoleh dari pemetaan nilai `DIVISI` di `organisasi.js`.
-- Jangan menambahkan, menghapus, atau memindahkan kolom tanpa memperbarui dan menguji kode pembacanya.
-
-Tautan sumber: [DATA STRUKTUR](https://docs.google.com/spreadsheets/d/1yOt4kTQ5lkvo2I4niZWKxizG8xn3ivYr0Fp5rpvl6xE/edit).
-
-### 6.2 Spreadsheet keuangan
-
-| Properti | Nilai |
-|---|---|
-| Spreadsheet ID | Dibaca dari environment variable `GOOGLE_SHEET_ID` |
-| Tab | `Keuangan` |
-| Range yang dibaca aplikasi | `Keuangan!A2:G` |
-| Fungsi pembaca | `ambilKeuangan()` pada `src/lib/sheets.js` |
-
-Urutan kolom harus tetap:
-
-```text
-NO | Nama Acara | Uang Terpakai | Budget dari BAK | Persentase Terpakai | Sisa | Status
-```
-
-Persentase terpakai dan sisa dihitung ulang oleh web. Nilai persentase dan sisa dari spreadsheet tidak digunakan sebagai hasil akhir perhitungan halaman.
-
-Tombol **Edit di Google Sheets** ditampilkan hanya untuk role admin dan mengarah ke spreadsheet yang ID-nya berasal dari `GOOGLE_SHEET_ID`.
-
-### 6.3 Izin spreadsheet
-
-Kedua spreadsheet harus dibagikan kepada email service account yang nilainya disimpan pada `GOOGLE_CLIENT_EMAIL`, minimal sebagai **Viewer**.
-
-- Spreadsheet keuangan: admin yang mengelola anggaran harus diberi akses Editor secara terpisah.
-- Spreadsheet struktur: pengelola data pengurus harus diberi akses Editor secara terpisah.
-- Role admin di Supabase tidak otomatis memberikan izin Editor pada Google Sheets.
-- Jangan mengubah spreadsheet menjadi akses publik hanya untuk memperbaiki error integrasi.
-
-### 6.4 Pemetaan kelompok dan jabatan
-
-Nilai kolom `DIVISI` pada spreadsheet struktur dipetakan oleh `src/lib/organisasi.js`:
-
-| Nilai `DIVISI` | Kelompok yang tampil | Jabatan yang tampil |
+| Route | Pengunjung | Anggota terdaftar |
 |---|---|---|
-| `CHAIRPERSON` | BPH | Chairperson |
-| `VICE CHAIRPERSON` | BPH | Vice Chairperson |
-| `GENERAL SECRETARY` | BPH | General Secretary |
-| `TREASURER` | BPH | Treasurer |
-| `MANAGEMENT ORGANIZER` | BPH | Management Organizer |
-| `PUBLIC RELATION` | Public Relation | Anggota |
-| `EVENT ORGANIZER` | Event Organizer | Anggota |
-| `PDD` | Publication Documentation & Design | Anggota |
+| / | Beranda publik | Bisa |
+| /struktur | Bisa melihat struktur | Bisa |
+| /login | Bisa login | Bisa |
+| /daftar | Bisa meminta tautan akun/pemulihan | Bisa |
+| /buat-sandi | Hanya dengan token pemulihan yang valid | Hanya dengan token pemulihan yang valid |
+| /keuangan | Dialihkan ke login | Bisa jika email cocok dengan data anggota dan role tersedia |
+| /profil | Dialihkan ke login | Bisa jika email cocok dengan data anggota |
+| /ganti-sandi | Dialihkan ke login | Saat ini tidak dapat digunakan karena masalah data sesi |
 
-Nilai divisi yang tidak dikenali masuk ke kelompok **Lainnya**. Perubahan pemetaan harus dilakukan di `src/lib/organisasi.js`.
+Pada Navbar, tautan Keuangan dan Profil ditampilkan ketika nilai role dari ambilSesi() tersedia. Tombol Edit di Google Sheets pada halaman Keuangan hanya ditampilkan ketika nilai role sama dengan admin.
 
-## 7. Environment variables dan kredensial
+Pemeriksaan akses dilakukan di server. Menyembunyikan tautan pada Navbar bukan satu-satunya pengamanan halaman.
 
-Variabel berikut harus tersedia pada environment Vercel Production dan pada `.env.local` untuk pengembangan lokal:
+### 3.1 Cara kerja sesi dan role saat ini
+
+1. Supabase Auth memvalidasi email dan kata sandi.
+2. src/lib/akses.js mengambil claims melalui db.auth.getClaims().
+3. Email dari claims diubah menjadi huruf kecil.
+4. Aplikasi membaca data anggota dari tab Anggota dan mencocokkan kolom EMAIL dengan email sesi.
+5. Nilai PERAN pada baris yang cocok dibaca. Nilai admin menghasilkan role admin; nilai lain menghasilkan role anggota.
+6. Jika email tidak ditemukan di data anggota, role bernilai null dan akses ke halaman keuangan ditolak.
+
+Sumber role yang benar-benar digunakan aplikasi adalah kolom PERAN di Google Sheets, bukan app_metadata dari Supabase Auth.
+
+## 4. Alur login, pendaftaran, dan pemulihan kata sandi
+
+### 4.1 Login
+
+- Form login meminta email dan kata sandi.
+- src/app/login/page.js menggunakan signInWithPassword().
+- Email dibersihkan dengan trim() dan diubah menjadi huruf kecil.
+- Jika gagal, pengguna diarahkan ke /login?pesan=salah.
+- Jika berhasil, pengguna diarahkan ke beranda (/).
+- Tombol Keluar menjalankan signOut() dan mengarahkan pengguna ke /login.
+
+### 4.2 Pendaftaran awal atau lupa kata sandi
+
+Route /daftar menggunakan pilihan nama, bukan input email bebas.
+
+1. Aplikasi mengambil daftar anggota dari tab Anggota.
+2. Pengguna memilih nama. Form mengirim NIM.
+3. Server mencari baris anggota berdasarkan NIM.
+4. Email tujuan selalu diambil dari kolom EMAIL pada Google Sheets.
+5. Server membuat akun Auth dengan email tersebut dan email_confirm bernilai true. Jika akun sudah ada, proses dilanjutkan.
+6. Supabase mengirim tautan pemulihan ke email anggota melalui resetPasswordForEmail().
+7. Pengguna membuka tautan tersebut dan menuju /buat-sandi.
+
+Email yang dikirim ke anggota ditampilkan secara tersamar pada pesan konfirmasi. Email tidak boleh diambil dari nilai yang dikirim browser.
+
+### 4.3 Membuat kata sandi
+
+Route /buat-sandi membaca token_hash dari tautan pemulihan. Ketika formulir disimpan:
+
+- Kata sandi minimal 8 karakter.
+- Kedua isian harus sama.
+- Server memverifikasi token dengan verifyOtp() bertipe recovery.
+- Server menyimpan kata sandi melalui updateUser().
+- Sesi kemudian di-sign out dan pengguna diarahkan ke /login.
+
+Tautan yang kedaluwarsa atau sudah digunakan harus diminta ulang melalui /daftar.
+
+### 4.4 Ketidaksesuaian sinkronisasi akun yang harus diselesaikan
+
+Ada dua mekanisme akun yang saat ini belum konsisten:
+
+- Route /daftar membuat akun menggunakan email asli dari kolom EMAIL.
+- scripts/sinkron-akun.mjs membuat akun menggunakan email sintetis dengan format NIM@anggota.bicorner.id.
+- src/lib/akses.js hanya mencocokkan email sesi dengan kolom EMAIL pada Google Sheets.
+
+Akibatnya, akun yang dibuat oleh scripts/sinkron-akun.mjs tidak akan memperoleh role aplikasi apabila nilai EMAIL pada sheet tidak sama dengan email sintetis tersebut. Selain itu, scripts/sinkron-akun.mjs menulis role ke app_metadata, sedangkan aplikasi membaca role dari kolom PERAN pada sheet. Tentukan satu skema identitas akun sebelum menjalankan sinkronisasi massal atau mengubah data email.
+
+### 4.5 Penggantian kata sandi setelah login
+
+Route /ganti-sandi saat ini membaca properti id dari ambilSesi(). Namun ambilSesi() hanya mengembalikan email, role, dan nama. Properti id tidak tersedia, sehingga halaman dan Server Action akan mengarahkan pengguna ke /login. Jangan menganggap fitur penggantian kata sandi setelah login sudah berfungsi. Pemulihan kata sandi melalui email pada /daftar dan /buat-sandi merupakan alur yang tersedia di kode saat ini.
+
+## 5. Google Sheets sebagai sumber data
+
+Aplikasi saat ini membaca data anggota dan keuangan dari satu spreadsheet yang ID-nya berasal dari environment variable GOOGLE_SHEET_ID.
+
+| Tab | Range | Fungsi |
+|---|---|---|
+| Anggota | Anggota!A1:Z998 | Data profil, struktur pengurus, dan pencocokan akun |
+| Keuangan | Keuangan!A2:G | Data transparansi keuangan |
+
+Nama tab harus tepat, termasuk huruf besar-kecil.
+
+### 5.1 Header tab Anggota
+
+Kode profil dan pencocokan akun menggunakan kolom berikut:
+
+| Header | Kegunaan |
+|---|---|
+| NIM | Identitas anggota dan nama file foto |
+| NAMA LENGKAP | Nama anggota |
+| PRODI | Program studi |
+| SEMESTER | Semester |
+| KAMPUS | Kampus |
+| DIVISI | Pemetaan kelompok dan jabatan |
+| NO WHATSAPP | Nomor WhatsApp |
+| LINK INSTAGRAM | Tautan Instagram |
+| EMAIL | Kunci pencocokan akun login |
+| PERAN | Role aplikasi; nilai admin dikenali sebagai admin, nilai lainnya menjadi anggota |
+
+Kolom NIM, NAMA LENGKAP, dan EMAIL harus terisi untuk baris yang akan digunakan oleh ambilAnggota(). Baris yang tidak memiliki salah satu data tersebut tidak dimasukkan ke hasil fungsi.
+
+Untuk halaman Struktur:
+- NAMA LENGKAP dan DIVISI merupakan header wajib.
+- NIM, PRODI, SEMESTER, dan LINK INSTAGRAM digunakan jika tersedia.
+- FOTO bersifat opsional dan dapat berisi URL https atau link Google Drive dalam format yang dikenali fungsi linkFoto().
+- Jika foto Supabase untuk NIM tersedia, foto Supabase diprioritaskan; jika tidak, aplikasi memakai nilai FOTO dari sheet.
+- Nilai DIVISI dipetakan melalui src/lib/organisasi.js. Kolom JABATAN tidak dipakai oleh ambilStruktur() saat ini.
+
+Untuk scripts/sinkron-akun.mjs, tab Anggota juga harus memiliki:
+- TANGGAL LAHIR, dengan format DD/MM/YYYY atau nilai tanggal numerik Google Sheets.
+- Kolom DIVISI.
+- Kolom JABATAN dibaca oleh script untuk menentukan metadata koordinator, meskipun tidak dipakai oleh pemetaan tampilan Struktur.
+
+Jangan mengganti nama header, nama tab, atau memindahkan kolom tanpa menguji pembacaan aplikasi dan script sinkronisasi.
+
+### 5.2 Header tab Keuangan
+
+Range yang dibaca adalah Keuangan!A2:G. Urutan kolom:
+
+| Kolom | Isi |
+|---|---|
+| A | No |
+| B | Nama Acara |
+| C | Uang Terpakai |
+| D | Budget dari BAK |
+| E | Persentase Terpakai |
+| F | Sisa |
+| G | Status |
+
+Aplikasi menghitung ulang total terpakai, total budget, persentase, dan sisa dari kolom uang terpakai dan budget. Nilai persentase dan sisa yang sudah tertulis di sheet tidak menjadi hasil utama perhitungan halaman.
+
+### 5.3 Pemetaan organisasi
+
+[src/lib/organisasi.js] menggunakan nilai kolom DIVISI berikut:
+
+| Nilai DIVISI | Kelompok tampilan | Jabatan tampilan |
+|---|---|---|
+| CHAIRPERSON | BPH | Chairperson |
+| VICE CHAIRPERSON | BPH | Vice Chairperson |
+| GENERAL SECRETARY | BPH | General Secretary |
+| TREASURER | BPH | Treasurer |
+| MANAGEMENT ORGANIZER | BPH | Management Organizer |
+| PUBLIC RELATION | Public Relation | Anggota |
+| EVENT ORGANIZER | Event Organizer | Anggota |
+| PDD | Publication Documentation & Design | Anggota |
+
+Nilai yang tidak dikenali masuk ke kelompok Lainnya. Urutan tampilan ditetapkan oleh konstanta URUTAN pada file yang sama.
+
+### 5.4 Izin service account Google
+
+Bagikan spreadsheet kepada email service account pada GOOGLE_CLIENT_EMAIL minimal sebagai Viewer agar server dapat membaca data. Jangan menjadikan spreadsheet publik sebagai cara memperbaiki masalah koneksi atau izin.
+
+Jika pengelola perlu mengedit spreadsheet, izin Editor harus diberikan secara terpisah melalui Google Sheets. Role admin pada aplikasi tidak otomatis mengubah izin Google Drive.
+
+## 6. Profil dan foto anggota
+
+### 6.1 Data halaman profil
+
+Route /profil mencari anggota berdasarkan email sesi yang cocok dengan kolom EMAIL. Data yang ditampilkan:
+
+- Nama lengkap
+- NIM
+- Divisi
+- Program studi
+- Semester
+- Kampus
+- Email
+- WhatsApp
+- Tautan Instagram, jika tersedia
+
+Data profil dibaca dari Google Sheets. Halaman profil saat ini belum menyediakan form untuk mengedit data tersebut. Pengelola memperbarui informasi melalui spreadsheet.
+
+### 6.2 Alur pemrosesan foto di browser
+
+src/app/profil/UnggahFoto.js:
+1. Pengguna memilih file gambar.
+2. Browser membaca gambar menggunakan createImageBitmap().
+3. Gambar dipotong dari tengah dengan rasio 4:5.
+4. Canvas mengubah gambar menjadi JPEG 600 × 750 dengan kualitas 0,85.
+5. Hasil JPEG dibatasi hingga 900.000 byte.
+6. FormData dikirim ke Server Action unggahFoto().
+7. Antarmuka menampilkan status proses dan memanggil penyegaran halaman jika hasil dinilai berhasil.
+
+### 6.3 Lokasi penyimpanan Supabase
+
+Konfigurasi kode saat ini mengharapkan:
+
+- Nama bucket: foto
+- Folder di dalam bucket: foto
+- Path file: foto/NIM.jpg
+
+Contoh struktur:
+
+~~~text
+Bucket: foto
+└── foto/
+    ├── 452024611066.jpg
+    └── 452024611067.jpg
+~~~
+
+src/app/profil/actions.js menggunakan Supabase Admin client dan mengunggah file ke path foto/NIM.jpg. NIM tidak diambil dari input browser; server mencarinya dari data anggota yang emailnya cocok dengan sesi login.
+
+src/lib/foto.js membaca daftar objek dengan bucket.list("foto"), membuat URL publik dengan path foto/nama-file, lalu membentuk peta NIM ke URL. Halaman Profil dan Struktur menggunakan peta ini untuk menampilkan foto. Bucket perlu disetel Public karena implementasi pembacaan memakai getPublicUrl(). Jangan mengaktifkan public bucket untuk dokumen privat; bucket ini hanya untuk foto yang memang boleh dilihat publik.
+
+SUPABASE_SECRET_KEY digunakan hanya di kode server melalui src/lib/supabase-admin.js. Jangan menambahkan secret key ke variabel NEXT_PUBLIC_ atau mengimpornya ke komponen client.
+
+### 6.4 Masalah upload yang diketahui pada kode saat ini
+
+**Fitur upload belum dapat dianggap berfungsi atau terverifikasi.** Ada dua kesalahan nyata pada implementasi branch main yang diperiksa:
+
+1. src/app/profil/actions.js melakukan pemanggilan upload, tetapi tidak memeriksa atau menangani nilai error dan tidak mengembalikan true/false. Fungsi berakhir tanpa return, sehingga hasilnya undefined. Pemanggilan revalidatePath juga diimpor tetapi tidak dijalankan.
+2. src/app/profil/UnggahFoto.js memeriksa if (!berhasil), tetapi cabang tersebut justru menampilkan pesan berhasil dan melakukan reload. Karena Server Action saat ini mengembalikan undefined, kondisi tersebut selalu masuk ke cabang yang salah, bahkan jika Storage mengembalikan error.
+
+Konsekuensi:
+- Pesan "Berhasil mengunggah foto" bukan bukti bahwa file benar-benar tersimpan.
+- Kesalahan dari Storage tidak ditampilkan secara akurat di UI.
+- Halaman tidak memperoleh revalidasi melalui Server Action.
+- Status unggahan perlu diperbaiki pada kedua file sebelum fitur dinyatakan selesai.
+
+Alur yang benar setelah perbaikan harus memeriksa error dari Storage, mengembalikan boolean secara eksplisit, menjalankan revalidatePath untuk /profil dan /struktur setelah upload sukses, serta membuat komponen client memperlakukan true sebagai berhasil dan false sebagai gagal.
+
+### 6.5 Keamanan dan batasan foto
+
+- Batas ukuran keluaran di browser adalah 900.000 byte.
+- Server memeriksa ukuran file dan dua byte awal JPEG.
+- Pemeriksaan dua byte awal bukan validasi penuh terhadap format gambar. Validasi isi file yang lebih kuat perlu dipertimbangkan.
+- Penyimpanan menggunakan NIM sebagai bagian nama path. Pastikan data NIM tidak kosong dan unik pada tab Anggota.
+- Foto Supabase digunakan oleh halaman Struktur publik. Saat ini halaman Struktur juga menampilkan NIM, program studi, semester, serta tautan Instagram. Tinjau kembali apakah semua informasi tersebut memang boleh dipublikasikan.
+
+## 7. Sinkronisasi akun anggota
+
+Script scripts/sinkron-akun.mjs dijalankan dari root proyek:
+
+~~~bash
+node --env-file=.env.local scripts/sinkron-akun.mjs
+~~~
+
+Script membaca tab Anggota dan mensyaratkan header NIM, NAMA LENGKAP, DIVISI, dan TANGGAL LAHIR.
+
+Perilaku script:
+- Membentuk email Auth sintetis NIM@anggota.bicorner.id.
+- Menggunakan tanggal lahir dalam format DDMMYYYY sebagai kata sandi awal.
+- Mengisi app_metadata berisi NIM, divisi, nama, peran, dan wajib_ganti.
+- Peran metadata diset menjadi bph, koordinator, atau anggota.
+- Opsi --reset NIM mengatur ulang kata sandi anggota berdasarkan tanggal lahir dan menghapus catatan percobaan_login untuk NIM tersebut.
+- Akun dengan domain @anggota.bicorner.id yang tidak ditemukan pada daftar anggota akan dinonaktifkan dengan ban_duration yang sangat panjang.
+
+Contoh reset:
+
+~~~bash
+node --env-file=.env.local scripts/sinkron-akun.mjs --reset 452024611066
+~~~
+
+**Peringatan:** jangan menjalankan script pada data produksi yang belum lengkap. Jika spreadsheet sementara kosong, terpotong, atau hanya berisi sebagian anggota, akun lain dengan domain sintetis dapat dinonaktifkan. Lakukan backup dan pastikan daftar anggota lengkap sebelum menjalankannya.
+
+Script ini juga belum konsisten dengan mekanisme login berbasis kolom EMAIL dan PERAN yang dipakai src/lib/akses.js. Selesaikan ketidaksesuaian tersebut sebelum menjadikannya prosedur operasional rutin.
+
+## 8. Environment variables
+
+Variabel yang digunakan pada aplikasi:
 
 | Variabel | Fungsi |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | URL project Supabase |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key Supabase |
-| `GOOGLE_SHEET_ID` | ID spreadsheet keuangan |
-| `GOOGLE_CLIENT_EMAIL` | Email service account Google |
-| `GOOGLE_PRIVATE_KEY` | Private key service account Google |
+| NEXT_PUBLIC_SUPABASE_URL | URL project Supabase |
+| NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Publishable key untuk client Supabase |
+| SUPABASE_SECRET_KEY | Secret key khusus server untuk operasi Admin dan Storage |
+| GOOGLE_SHEET_ID | ID spreadsheet yang berisi tab Anggota dan Keuangan |
+| GOOGLE_CLIENT_EMAIL | Email service account Google |
+| GOOGLE_PRIVATE_KEY | Private key service account Google |
 
-Catatan:
-- ID spreadsheet struktur saat ini ditetapkan langsung di `src/lib/sheets.js`, terpisah dari `GOOGLE_SHEET_ID`.
-- Client ID dan Client Secret OAuth Google disimpan di Supabase → Authentication → Providers → Google, bukan sebagai environment variable Vercel pada implementasi ini.
-- Pada Vercel, simpan `GOOGLE_PRIVATE_KEY` sebagai Secret. Kode mendukung private key dengan newline asli maupun karakter `\\n` yang dikonversi menjadi newline.
-- Jika environment variable di Vercel diubah, buat deployment baru/redeploy agar perubahan digunakan.
-- Jangan commit `.env.local`, file JSON service account, private key, Client Secret, atau token ke GitHub.
+Untuk pengembangan lokal, simpan nilai tersebut di .env.local. Untuk Vercel, masukkan pada Environment Variables sesuai environment yang digunakan dan redeploy setelah mengubah nilainya.
 
-## 8. Tampilan dan perilaku halaman
+GOOGLE_PRIVATE_KEY dapat disimpan dengan newline asli atau karakter \n; kode mengubah karakter \n menjadi newline.
 
-- Tema terang dengan latar dominan putih.
-- Warna utama biru dongker `#002f48` dan aksen merah `#c11320`.
-- Font utama mengikuti konfigurasi font Jost pada layout.
-- Halaman struktur mengelompokkan kartu berdasarkan kelompok organisasi dan mengurutkan jabatan menggunakan `URUTAN`.
-- Kartu struktur saat ini menampilkan jabatan hasil pemetaan dan nama anggota. Foto tidak tampil karena sumber data struktur belum menyediakan kolom foto.
-- Halaman keuangan menampilkan ringkasan budget, uang terpakai, sisa, serta tabel yang menyesuaikan layar kecil dan lebar.
+Jangan commit file .env.local, file kredensial JSON, private key, token, atau secret key ke GitHub. NEXT_PUBLIC_ hanya digunakan untuk nilai yang memang boleh dikirim ke browser. SUPABASE_SECRET_KEY harus tetap berada di server.
 
-## 9. Pengujian
+## 9. Pengembangan dan deployment
 
-### 9.1 Pemeriksaan kode
+Dari root repository:
 
-Jalankan dari root repository:
+~~~bash
+npm ci
+npm run dev
+~~~
 
-```bash
+Pemeriksaan kualitas:
+
+~~~bash
+npm run lint
+npm run build
+~~~
+
+GitHub Actions pada .github/workflows/ci.yml menjalankan:
+1. Checkout repository.
+2. Setup Node.js 22.
+3. npm ci.
+4. npm run lint.
+5. npm run build.
+
+Workflow berjalan pada push ke main dan migration/google-auth-sheets serta pull request ke main. Push ke main terhubung dengan deployment Vercel.
+
+Semua perubahan rutin mengikuti keputusan pengelola untuk langsung bekerja pada branch main. Jangan membuat branch tambahan tanpa instruksi baru.
+
+~~~bash
+git pull origin main
 npm ci
 npm run lint
 npm run build
-npm run dev
-```
-
-GitHub Actions menjalankan instalasi dependensi, ESLint, dan Next.js production build. Build yang berhasil belum membuktikan bahwa OAuth, database, dan Google Sheets berfungsi dengan kredensial sebenarnya.
-
-### 9.2 Matriks pengujian manual
-
-| Skenario | Beranda | Struktur | Keuangan | Edit Sheets |
-|---|---|---|---|---|
-| Pengunjung belum login | Bisa | Bisa | Dialihkan ke login | Tidak ada |
-| Pengguna Google baru | Bisa | Bisa | Bisa sebagai anggota setelah trigger aktif | Tidak ada |
-| Anggota terdaftar | Bisa | Bisa | Bisa | Tidak ada |
-| Admin terdaftar | Bisa | Bisa | Bisa | Ada |
-
-Pengujian tambahan:
-- Pastikan akun Google baru otomatis muncul di `public.akses` dengan role `anggota`.
-- Pastikan akun admin tidak berubah role setelah trigger pendaftaran dijalankan.
-- Pastikan pengguna tanpa role tidak dapat membuka halaman keuangan.
-- Pastikan struktur menampilkan data dari spreadsheet struktur yang benar.
-- Pastikan data pribadi seperti NIM, prodi, semester, kampus, nomor WhatsApp, dan Instagram tidak muncul pada HTML halaman publik.
-- Uji halaman pada layar kecil dan layar lebar.
-- Uji kembali halaman setelah perubahan data pada Google Sheets.
-
-### 9.3 Diagnosis error Google Sheets
-
-| Pesan error | Hal yang diperiksa |
-|---|---|
-| Konfigurasi Google Sheets belum lengkap | Environment variable service account dan spreadsheet ID |
-| `403 Forbidden` | Service account belum dibagikan sebagai Viewer pada spreadsheet yang sedang dibaca |
-| `404 Not Found` | Spreadsheet ID salah atau file tidak tersedia bagi service account |
-| `Unable to parse range` | Nama tab dan format A1 range yang diminta kode |
-| Header wajib tidak ditemukan | Ejaan header dan posisi kolom spreadsheet |
-
-Gunakan Vercel → Project → Logs untuk membaca Runtime Logs. Jangan menyalin atau membagikan nilai rahasia dari log.
-
-## 10. Alur perubahan proyek
-
-Semua perubahan rutin dikerjakan langsung pada branch `main`, sesuai keputusan pengelola proyek.
-
-1. Tarik perubahan terbaru: `git pull origin main`.
-2. Instal dependensi bila diperlukan: `npm ci`.
-3. Jalankan lokal: `npm run dev`.
-4. Uji perilaku halaman publik, anggota, dan admin.
-5. Jalankan `npm run lint` dan `npm run build`.
-6. Commit dan push ke branch utama:
-
-```bash
 git add .
 git commit -m "Deskripsi perubahan"
 git push origin main
-```
+~~~
 
-7. Periksa GitHub Actions dan deployment Production di Vercel.
-8. Buka domain produksi dan uji alur yang terdampak.
+Build yang berhasil tidak membuktikan integrasi Supabase Auth, Storage, dan Google Sheets bekerja dengan kredensial produksi. Setelah deployment, uji route dan alur yang berubah melalui domain produksi.
 
-Push ke `main` memicu deployment otomatis Vercel. Jangan menyatakan perubahan selesai sebelum status deployment siap dan fitur yang diubah telah diuji.
+## 10. Diagnosis masalah umum
 
-## 11. Serah terima dan keamanan operasional
+| Gejala atau pesan | Pemeriksaan awal |
+|---|---|
+| ECONNRESET saat membaca sheets.googleapis.com | Koneksi keluar dari mesin/server ke Google API, kestabilan jaringan, DNS, proxy, dan ulangi request |
+| 403 dari Google Sheets | Akses service account pada spreadsheet dan API yang diaktifkan |
+| 404 dari Google Sheets | GOOGLE_SHEET_ID atau nama tab salah |
+| Header tidak ditemukan | Ejaan dan nama header pada baris pertama |
+| [FOTO] fetch failed saat list Storage | URL project, SUPABASE_SECRET_KEY, koneksi ke Storage, dan nama bucket |
+| Upload foto tidak memberikan hasil | Periksa Server Action, return value, dan error Storage; UI saat ini memiliki kondisi berhasil/gagal yang terbalik |
+| Foto tersimpan tetapi tidak tampil | Pastikan objek berada di foto/NIM.jpg, bucket Public, dan list membaca folder foto |
+| Pengguna login tetapi role kosong | Bandingkan email claims dengan kolom EMAIL dan pastikan kolom PERAN benar |
+| Navbar lambat atau profil gagal dimuat | ambilSesi() mengambil data anggota dari Google Sheets; kegagalan Sheets dapat memperlambat atau menggagalkan proses tersebut |
 
-- Akun GitHub, Vercel, Supabase, Google Cloud, dan Google Sheets harus berada di bawah kendali organisasi.
-- Perbarui daftar role di tabel `public.akses` ketika terjadi pergantian pengurus.
-- Perbarui daftar Editor pada masing-masing spreadsheet ketika pengelola data berganti.
-- Rotasi kredensial service account dan OAuth bila akses pengurus lama dicabut atau rahasia terpapar.
-- Simpan cadangan data penting sebelum mengubah struktur spreadsheet atau database.
-- Proyek Supabase paket gratis dapat dijeda jika lama tidak aktif; periksa status project bila autentikasi atau API mendadak tidak tersedia.
-- Jangan menghapus tabel, trigger, fungsi, atau konfigurasi produksi tanpa pemeriksaan dampak dan cadangan.
+Catatan log pengembangan:
+- Pesan Next.js mengenai allowedDevOrigins berhubungan dengan origin pada development server. Itu bukan perbaikan untuk ECONNRESET ke Google Sheets atau Supabase.
+- DeprecationWarning zlib.bytesRead berasal dari dependency/runtime dan bukan bukti kegagalan upload foto.
+- HTTP 200 pada GET halaman berarti halaman dapat dirender; tidak menjamin operasi Server Action atau Storage sukses.
 
-## 12. Referensi proyek
+Jangan membagikan isi environment, token, header Authorization, atau kredensial service account saat mengirim log untuk diagnosis.
 
-- Repository: [xygritte/genbi-corner](https://github.com/xygritte/genbi-corner)
-- Website: [genbi-corner.vercel.app](https://genbi-corner.vercel.app)
-- Spreadsheet struktur: [DATA STRUKTUR](https://docs.google.com/spreadsheets/d/1yOt4kTQ5lkvo2I4niZWKxizG8xn3ivYr0Fp5rpvl6xE/edit)
-- SQL pendaftaran otomatis: [SUPABASE_DAFTAR_OTOMATIS.sql](https://github.com/xygritte/genbi-corner/blob/main/SUPABASE_DAFTAR_OTOMATIS.sql)
-- Panduan pengujian: [PENGUJIAN.md](https://github.com/xygritte/genbi-corner/blob/main/PENGUJIAN.md)
+## 11. Perubahan terakhir yang tercatat
+
+Perubahan setelah pembaruan panduan sebelumnya pada branch main:
+
+| Commit | Perubahan |
+|---|---|
+| 60472a2 | Penyesuaian proses foto: kompresi browser, format path foto/NIM.jpg, dan perubahan helper pembacaan foto. Commit ini juga menambahkan dependency @supabase/server. Implementasi Server Action belum mengembalikan hasil upload. |
+| 30f394f | Redirect setelah login diarahkan ke beranda. |
+| d9b0f7f | Navigasi Beranda ditambahkan; perubahan alur tampilan upload foto. |
+| 8987ee2 | Reload halaman diberi jeda satu detik setelah status yang dianggap berhasil. |
+| e98a69e | Favicon diperbarui. |
+
+Snapshot branch main yang menjadi dasar panduan ini: e98a69e5c738770ee78a9c3f6b7f4f5ad9eebc5e.
+
+## 12. Keamanan, privasi, dan serah terima
+
+- Akun GitHub, Vercel, Supabase, Google Cloud, dan spreadsheet harus berada di bawah kendali organisasi.
+- Perubahan role dilakukan melalui sumber role yang benar-benar digunakan aplikasi, yaitu kolom PERAN pada tab Anggota, sampai mekanisme autentikasi disatukan.
+- Berikan akses Editor Google Sheets hanya kepada pengelola yang memerlukan.
+- Rotasi kredensial jika secret terpapar atau akses pengurus lama dicabut.
+- Backup spreadsheet sebelum perubahan header, penghapusan anggota, atau sinkronisasi massal.
+- Tinjau informasi yang terlihat publik pada halaman Struktur, terutama NIM dan data akademik.
+- Jangan menghapus bucket, objek Storage, akun Auth, tabel, atau konfigurasi produksi tanpa pemeriksaan dampak.
+
+## 13. Referensi
+
+- Repository: https://github.com/xygritte/genbi-corner
+- Panduan ini: dokumen/PANDUAN.md
+- Next.js App Router: https://nextjs.org/docs/app
+- Supabase Auth: https://supabase.com/docs/guides/auth
+- Supabase Storage: https://supabase.com/docs/guides/storage
+- Google Sheets API: https://developers.google.com/sheets/api
+- Vercel: https://vercel.com/docs
