@@ -1,6 +1,6 @@
 # Panduan Pengerjaan Web BI Corner UNIDA Gontor
 
-Dokumen ini menjadi acuan teknis untuk pengembangan, konfigurasi, pengujian, dan serah terima BI Corner. Isinya mengikuti kode pada branch `main) yang diperiksa pada 31 Desember 2026. Bagian **Status dan keterbatasan implementasi** membedakan fitur yang sudah tersedia dari alur yang masih memiliki masalah.
+Dokumen ini menjadi acuan teknis untuk pengembangan, konfigurasi, pengujian, dan serah terima BI Corner. Isinya mengikuti kode pada branch main yang diperiksa pada 31 Desember 2026. Bagian **Status dan keterbatasan implementasi** membedakan fitur yang sudah tersedia dari alur yang masih memiliki masalah.
 
 ## 1. Gambaran aplikasi
 
