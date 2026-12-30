@@ -36,3 +36,21 @@ export async function hapus(form) {
   const { error } = await db.from("anggota").delete().eq("id", form.get("id"));
   selesai(error);
 }
+
+export async function tambahJabatan(form) {
+  const db = await createClient();
+  const { error } = await db.from("struktur").insert({
+    anggota_id: form.get("anggota_id"),
+    jabatan: form.get("jabatan"),
+    divisi: form.get("divisi") || null,
+    periode: form.get("periode"),
+    urutan: Number(form.get("urutan")) || 0,
+  });
+  selesai(error);
+}
+
+export async function hapusJabatan(form) {
+  const db = await createClient();
+  const { error } = await db.from("struktur").delete().eq("id", form.get("id"));
+  selesai(error);
+}

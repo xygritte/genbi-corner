@@ -26,8 +26,7 @@ export default async function Navbar() {
         </Link> 
         <Link href="/struktur">Struktur</Link>
         {auth?.claims && <Link href="/keuangan">Keuangan</Link>}
-        {admin && <Link href="/admin/anggota">Anggota</Link>}
-        {admin && <Link href="/admin/struktur">Jabatan</Link>}
+        {admin && <Link href="/admin/anggota">Edit Anggota</Link>}
         {auth?.claims ? (
         <form action={keluar} className="ml-auto"><button>Keluar</button></form>
       ) : (

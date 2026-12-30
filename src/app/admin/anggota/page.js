@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase";
-import { tambah, ubah, hapus } from "./actions";
+import { tambah, ubah, hapus, tambahJabatan, hapusJabatan } from "./actions";
 
 const kotak = "rounded border p-2";
 
@@ -28,7 +28,7 @@ export default async function AdminAnggota({ searchParams }) {
   const { data: profil } = await db.from("profiles").select("role").eq("id", auth.claims.sub).single();
   if (profil?.role !== "admin") redirect("/keuangan");
 
-  const { data: anggota } = await db.from("anggota").select("*").order("nama");
+  const { data: anggota } = await db.from("anggota").select("*, struktur(*)").order("nama");
   const { gagal } = await searchParams;
 
   return (
@@ -41,20 +41,43 @@ export default async function AdminAnggota({ searchParams }) {
         <button className={kotak}>Tambah</button>
       </form>
 
-      {anggota?.map((a) => (
-        <details key={a.id} className="mt-3 border-t pt-3">
-          <summary>{a.nama} ({a.status})</summary>
-          <form action={ubah} className="mt-2 flex flex-col gap-2">
-            <input type="hidden" name="id" value={a.id} />
-            <Kolom a={a} />
-            <button className={kotak}>Simpan</button>
-          </form>
-          <form action={hapus} className="mt-2">
-            <input type="hidden" name="id" value={a.id} />
-            <button className="text-red-600">Hapus permanen</button>
-          </form>
-        </details>
-      ))}
+            {anggota?.map((a) => (
+              <details key={a.id} className="mt-3 border-t pt-3">
+                <summary>
+                  {a.nama} ({a.struktur.map((s) => s.jabatan).join(", ") || "belum ada jabatan"})
+                </summary>
+
+                <h2 className="mt-3 font-bold">Data anggota</h2>
+                <form action={ubah} className="mt-2 flex flex-col gap-2">
+                  <input type="hidden" name="id" value={a.id} />
+                  <Kolom a={a} />
+                  <button className={kotak}>Simpan</button>
+                </form>
+
+                <h2 className="mt-4 font-bold">Jabatan</h2>
+                {a.struktur.map((s) => (
+                  <form key={s.id} action={hapusJabatan} className="mt-2 flex justify-between gap-3">
+                    <input type="hidden" name="id" value={s.id} />
+                    <span>{s.jabatan} {s.divisi} ({s.periode})</span>
+                    <button className="text-red-600">Hapus jabatan</button>
+                  </form>
+                ))}
+
+                <form action={tambahJabatan} className="mt-2 flex flex-col gap-2">
+                  <input type="hidden" name="anggota_id" value={a.id} />
+                  <input name="jabatan" placeholder="Jabatan, mis. Ketua" required className={kotak} />
+                  <input name="divisi" placeholder="Divisi" className={kotak} />
+                  <input name="periode" placeholder="Periode, mis. 2026/2027" required className={kotak} />
+                  <input name="urutan" type="number" placeholder="Urutan tampil (1 = paling atas)" className={kotak} />
+                  <button className={kotak}>Tambah jabatan</button>
+                </form>
+
+                <form action={hapus} className="mt-4">
+                  <input type="hidden" name="id" value={a.id} />
+                  <button className="text-red-600">Hapus anggota permanen</button>
+                </form>
+              </details>
+            ))}
     </main>
   );
 }
