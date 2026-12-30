@@ -9,7 +9,7 @@ export default function Home() {
   return (
     <main>
       <section className="bg-foreground text-white">
-        <div className="wadah py-20 sm:py-28">
+        <div className="wadah py-20 sm:py-20">
           <span className="pita h-12 w-4" />
           <h1 className="max-w-2xl text-4xl font-bold leading-tight sm:text-6xl">BI Corner Universitas Darussalam Gontor</h1>
         </div>
