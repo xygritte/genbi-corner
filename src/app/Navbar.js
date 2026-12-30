@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { ambilSesi } from "@/lib/akses";
+import NavLink from "./NavLink";
 
 async function keluar() {
   "use server";
@@ -15,19 +16,19 @@ export default async function Navbar() {
   const { email, role } = await ambilSesi();
 
   return (
-    <nav className="flex flex-wrap items-center gap-4 border-b p-4">
-      <Link href="/">
-        <Image src="/logo.png" alt="BI Corner UNIDA Gontor" width={197} height={40} priority />
-      </Link>
-      <Link href="/struktur">Struktur</Link>
-      {role && <Link href="/keuangan">Keuangan</Link>}
-      {email ? (
-        <form action={keluar} className="ml-auto">
-          <button>Keluar</button>
-        </form>
-      ) : (
-        <Link href="/login" className="ml-auto">Login</Link>
-      )}
-    </nav>
+    <header className="sticky top-0 z-10 border-b border-foreground/10 bg-white">
+      <nav className="wadah flex flex-wrap items-center gap-x-6 gap-y-1 py-3">
+        <Link href="/" className="mr-auto">
+          <Image src="/logo.png" alt="BI Corner UNIDA Gontor" width={177} height={36} priority />
+        </Link>
+        <NavLink href="/struktur">Struktur</NavLink>
+        {role && <NavLink href="/keuangan">Keuangan</NavLink>}
+        {email ? (
+          <form action={keluar}><button className="py-2 font-medium text-merah">Keluar</button></form>
+        ) : (
+          <Link href="/login" className="tombol">Masuk</Link>
+        )}
+      </nav>
+    </header>
   );
 }
