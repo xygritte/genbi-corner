@@ -1,6 +1,6 @@
 # Panduan Pengujian BI Corner
 
-Jalankan pengujian pada branch `migration/google-auth-sheets`, bukan langsung pada `main`.
+Semua perubahan aplikasi dikerjakan langsung pada branch `main`.
 
 ## 1. Pemeriksaan kode otomatis
 GitHub Actions menjalankan:
@@ -10,43 +10,49 @@ GitHub Actions menjalankan:
 
 Build yang lulus hanya memastikan aplikasi dapat dikompilasi. Login Google dan koneksi layanan eksternal tetap harus diuji dengan konfigurasi sebenarnya.
 
-## 2. Konfigurasi Supabase
-Di Supabase SQL Editor, buat tabel akses dan fungsi role:
+## 2. Pendaftaran akun Google otomatis
+Sistem menyediakan pendaftaran terbuka melalui tombol **Daftar / Masuk dengan Google**.
 
-```sql
-create table public.akses (
-  email text primary key check (email = lower(email)),
-  role text not null default 'anggota' check (role in ('admin','anggota'))
-);
+- Pengguna baru memilih akun Google dan Supabase Auth membuat akun pada login pertama.
+- Trigger database otomatis menambahkan email ke tabel `public.akses` dengan role `anggota`.
+- Pengguna yang sudah tercatat di tabel `akses` tidak berubah role-nya.
+- Akun baru tidak pernah memperoleh role `admin` secara otomatis.
+- Akun Google yang sudah ada di Auth sebelum trigger dipasang akan di-backfill sebagai `anggota` jika belum tercatat di `akses`.
 
-alter table public.akses enable row level security;
+### Langkah konfigurasi
+1. Buka Supabase Dashboard untuk project BI Corner.
+2. Authentication → Sign In / Providers → aktifkan Google dan masukkan Client ID serta Client Secret.
+3. Authentication → Settings / General → pastikan **Allow new users to sign up** aktif.
+4. Buka SQL Editor dan jalankan seluruh isi file `SUPABASE_DAFTAR_OTOMATIS.sql`.
+5. Periksa hasil query terakhir dan pastikan akun administrator yang sudah terdaftar tetap memiliki role `admin`.
 
-create function public.peran_saya() returns text
-language sql stable security definer set search_path = '' as $$
-  select role
-  from public.akses
-  where email = lower(auth.jwt() ->> 'email')
-$$;
-```
+File SQL tersebut membuat/memperbarui tabel akses, policy RLS untuk membaca role sendiri, fungsi `peran_saya()`, dan trigger pada `auth.users`.
 
-Tambahkan email Google admin dan anggota lewat Table Editor → tabel `akses`. Pastikan email menggunakan huruf kecil. Jangan membuat policy yang membuka tabel ini untuk browser.
+## 3. Mengatur role admin
+Pendaftaran publik hanya menghasilkan role `anggota`. Untuk memberi hak admin, lakukan perubahan secara manual di Supabase Table Editor → `public.akses`:
 
-## 3. Konfigurasi Google OAuth
+| email | role |
+|---|---|
+| email-pengurus@gmail.com | admin |
+
+Jangan membuat formulir publik yang memungkinkan pengguna memilih role admin.
+
+## 4. Konfigurasi Google OAuth
 1. Aktifkan provider Google pada Supabase Authentication.
 2. Masukkan OAuth Client ID dan Client Secret dari Google Cloud.
-3. Tambahkan Callback URL yang ditampilkan Supabase ke Authorized redirect URIs di Google Cloud.
-4. Aktifkan pendaftaran pengguna Google dan nonaktifkan provider Email.
-5. Tambahkan `http://localhost:3000/auth/callback` dan `https://genbi-corner.vercel.app/auth/callback` ke Redirect URLs Supabase.
+3. Tambahkan callback Supabase yang ditampilkan di halaman provider ke Authorized redirect URIs Google Cloud.
+4. Tambahkan URL aplikasi seperti `http://localhost:3000/auth/callback` dan `https://genbi-corner.vercel.app/auth/callback` ke Redirect URLs Supabase.
+5. Gunakan domain HTTPS Vercel untuk pengujian produksi.
 
-## 4. Konfigurasi Google Sheets
+## 5. Google Sheets
 - Spreadsheet tetap Restricted.
 - Service account diberi akses Viewer.
-- Admin organisasi diberi akses Editor secara terpisah.
+- Setiap admin organisasi diberi akses Editor secara terpisah.
 - Tab `Keuangan` memakai kolom sesuai panduan proyek.
 - Tab `Struktur` memakai header `NAMA LENGKAP`, `DIVISI`, dan kolom opsional `JABATAN`, `FOTO`.
 - Jangan mengisi data pribadi yang tidak ingin dipublikasikan pada kolom nama, jabatan, divisi, dan foto.
 
-## 5. Variabel lingkungan
+## 6. Variabel lingkungan
 Isi di `.env.local` dan Vercel:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
@@ -56,18 +62,20 @@ Isi di `.env.local` dan Vercel:
 
 Jangan commit file rahasia atau service-account JSON.
 
-## 6. Matriks pengujian manual
+## 7. Matriks pengujian manual
 
 | Penguji | Beranda | Struktur | Keuangan | Tombol Edit Sheets |
 |---|---|---|---|---|
-| Pengunjung tanpa login | Bisa | Bisa | Ditolak ke login | Tidak ada |
+| Pengunjung tanpa login | Bisa | Bisa | Dialihkan ke login | Tidak ada |
+| Pengguna Google baru | Bisa | Bisa | Bisa sebagai anggota | Tidak ada |
 | Anggota terdaftar | Bisa | Bisa | Bisa | Tidak ada |
 | Admin terdaftar | Bisa | Bisa | Bisa | Ada |
-| Akun Google tidak terdaftar | Bisa | Bisa | Ditolak dengan pesan email belum terdaftar | Tidak ada |
+
+Uji dengan akun Google baru yang belum pernah login ke Supabase Auth. Setelah login pertama, pastikan email muncul di `public.akses` dengan role `anggota`.
 
 Pada halaman publik Struktur, pastikan hanya nama, jabatan, divisi, dan foto yang tampil. NIM, prodi, semester, kampus, WhatsApp, dan Instagram tidak boleh tampil.
 
-## 7. Pengujian lokal
+## 8. Pengujian lokal
 ```bash
 npm ci
 npm run lint
@@ -75,7 +83,7 @@ npm run build
 npm run dev
 ```
 
-Uji pada layar kecil dan lebar. Setelah pengujian manual selesai, periksa deployment Vercel sebelum menggabungkan perubahan ke `main`.
+Uji pada layar kecil dan lebar. Periksa GitHub Actions dan deployment Vercel setelah perubahan pada `main`.
 
-## 8. Batas pengujian otomatis
-GitHub Actions tidak dapat membuktikan bahwa OAuth, izin spreadsheet, role database, atau data organisasi yang sebenarnya sudah benar. Semua itu membutuhkan konfigurasi dan pengujian manual di layanan masing-masing.
+## 9. Batas pengujian otomatis
+GitHub Actions tidak dapat membuktikan bahwa OAuth, izin spreadsheet, trigger database, atau data organisasi yang sebenarnya sudah benar. Semua itu memerlukan konfigurasi dan pengujian manual di layanan masing-masing.
