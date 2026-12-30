@@ -92,7 +92,9 @@ export default function UnggahFoto() {
         setStatus(
           "Berhasil mengunggah foto."
         );
+        setTimeout(() => {
         window.location.reload();
+        }, 1000);
         return;
       }
 
