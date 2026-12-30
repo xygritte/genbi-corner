@@ -14,12 +14,11 @@ export async function unggahFoto(form) {
   const isi = Buffer.from(await file.arrayBuffer());
   if (isi[0] !== 0xff || isi[1] !== 0xd8) return false; // hanya JPEG
 
-  const { error } = await admin().storage.from("foto").upload(saya.nim, isi, { contentType: "image/jpeg", upsert: true });
-  if (error) {
-    console.error("[FOTO]", error.message);
-    return false;
-  }
-  revalidatePath("/profil");
-  revalidatePath("/struktur");
-  return true;
+  const { error } = await admin()
+  .storage
+  .from("foto")
+  .upload(`foto/${saya.nim}.jpg`, isi, {
+    contentType: "image/jpeg",
+    upsert: true
+  });
 }
