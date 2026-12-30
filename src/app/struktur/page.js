@@ -8,14 +8,36 @@ export default async function Struktur() {
     data = await ambilStruktur();
   } catch (error) {
     console.error("[STRUKTUR] Gagal memuat data Google Sheets:", error);
+    const tabBelumAda =
+      error instanceof Error && error.message.includes("Tab Struktur tidak ditemukan");
+
     return (
       <main className="mx-auto max-w-5xl px-4 py-8">
         <h1 className="text-2xl font-bold">Struktur BI Corner</h1>
         <section className="mt-6 rounded-xl border p-6" role="status">
-          <h2 className="font-semibold">Data struktur belum dapat dimuat</h2>
-          <p className="mt-2 text-sm text-gray-600">
-            Terjadi kendala saat mengambil data pengurus. Silakan coba kembali beberapa saat lagi.
-          </p>
+          <h2 className="font-semibold">
+            {tabBelumAda ? "Tab Struktur belum tersedia" : "Data struktur belum dapat dimuat"}
+          </h2>
+          {tabBelumAda ? (
+            <>
+              <p className="mt-2 text-sm text-gray-600">
+                Spreadsheet yang terhubung belum memiliki tab bernama Struktur.
+                Buat tab baru dengan nama persis <strong>Struktur</strong>, lalu
+                masukkan header berikut pada baris pertama:
+              </p>
+              <p className="mt-3 rounded bg-gray-100 p-3 text-sm text-gray-800">
+                NAMA LENGKAP | NIM | PRODI | SEMESTER | KAMPUS | DIVISI | NO WHATSAPP | LINK INSTAGRAM | JABATAN | FOTO
+              </p>
+              <p className="mt-3 text-sm text-gray-600">
+                Setelah tab dan data pengurus ditambahkan, muat ulang halaman ini.
+                Halaman publik hanya menampilkan nama, divisi, jabatan, dan foto.
+              </p>
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-gray-600">
+              Terjadi kendala saat mengambil data pengurus. Silakan coba kembali beberapa saat lagi.
+            </p>
+          )}
           <a href="/struktur" className="mt-4 inline-block rounded border px-4 py-2">
             Muat ulang
           </a>
