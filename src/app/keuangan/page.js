@@ -16,9 +16,9 @@ function Batang({ a, b }) {
 }
 
 export default async function Keuangan() {
-  const { email, role } = await ambilSesi();
-  if (!email) redirect("/login");
-  if (!role) redirect("/login?ditolak=1");
+  const { nim, peran, wajibGanti } = await ambilSesi();
+  if (!nim) redirect("/login");
+  if (wajibGanti) redirect("/ganti-sandi");
 
   const baris = await ambilKeuangan();
   const budget = baris.reduce((t, b) => t + b.budget, 0);
@@ -31,7 +31,7 @@ export default async function Keuangan() {
           <span className="pita" />
           <h1 className="text-3xl font-bold sm:text-4xl">Transparansi keuangan</h1>
         </div>
-        {role === "admin" && (
+        {peran === "bph" && (
           <a href={`https://docs.google.com/spreadsheets/d/${process.env.GOOGLE_SHEET_ID}/edit`}
             target="_blank" rel="noopener noreferrer" className="tombol">Edit di Google Sheets</a>
         )}

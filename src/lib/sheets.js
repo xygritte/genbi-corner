@@ -1,8 +1,6 @@
 import { JWT } from "google-auth-library";
 import { PETA } from "@/lib/organisasi";
 
-const STRUKTUR_SPREADSHEET_ID = "1yOt4kTQ5lkvo2I4niZWKxizG8xn3ivYr0Fp5rpvl6xE";
-
 function klienGoogle(spreadsheetId = process.env.GOOGLE_SHEET_ID) {
   const email = process.env.GOOGLE_CLIENT_EMAIL;
   const privateKey = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n");
@@ -75,11 +73,7 @@ function linkFoto(url) {
 }
 
 export async function ambilStruktur() {
-  // Data struktur organisasi disimpan pada spreadsheet terpisah dari data keuangan.
-  const [judul = [], ...baris] = await baca(
-    "'struktur'!A1:Z998",
-    STRUKTUR_SPREADSHEET_ID
-  );
+  const [judul = [], ...baris] = await baca("Anggota!A1:Z998");
   const kolom = judul.map((j) => String(j).trim().toUpperCase());
   const indeks = (nama) => kolom.indexOf(nama);
 
@@ -112,4 +106,20 @@ export async function ambilStruktur() {
       };
     })
     .filter((anggota) => anggota.nama);
+}
+
+// Hanya untuk server: berisi email, jangan diteruskan ke komponen client
+export async function ambilAnggota() {
+  const [judul = [], ...baris] = await baca("Anggota!A1:Z998");
+  const kolom = judul.map((j) => String(j).trim().toUpperCase());
+  const ambil = (r, nama) => String(r[kolom.indexOf(nama)] ?? "").trim();
+
+  return baris
+    .map((r) => ({
+      nim: ambil(r, "NIM"),
+      nama: ambil(r, "NAMA LENGKAP"),
+      email: ambil(r, "EMAIL").toLowerCase(),
+      peran: ambil(r, "PERAN").toLowerCase() === "admin" ? "admin" : "anggota",
+    }))
+    .filter((a) => a.nim && a.nama && a.email);
 }

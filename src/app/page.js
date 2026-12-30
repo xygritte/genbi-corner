@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const PINTU = [
   ["/struktur", "Struktur pengurus", "Badan Pengurus Harian dan anggota tiap divisi."],
-  ["/keuangan", "Transparansi keuangan", "Anggaran dan pemakaian dana per acara. Perlu masuk dengan Google."],
+  ["/keuangan", "Transparansi keuangan", "Anggaran dan pemakaian dana per acara. Khusus anggota."],
 ];
 
 export default function Home() {

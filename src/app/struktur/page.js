@@ -12,7 +12,7 @@ function Kartu({ a }) {
     <li className="panel relative flex flex-col text-center">
       <span className="pita absolute -top-2 left-5 h-12 w-5" />
       <p className="flex min-h-16 items-center justify-center rounded-t-2xl bg-foreground py-3 pl-12 pr-3 font-semibold leading-tight text-white">
-      {judul}
+        Divisi - {judul}
       </p>
       <div className="flex flex-col items-center p-5">
         {a.foto_url ? (
