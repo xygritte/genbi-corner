@@ -117,6 +117,12 @@ export async function ambilAnggota() {
   return baris
     .map((r) => ({
       nim: ambil(r, "NIM"),
+      prodi: ambil(r, "PRODI"),
+      semester: ambil(r, "SEMESTER"),
+      kampus: ambil(r, "KAMPUS"),
+      divisi: ambil(r, "DIVISI"),
+      whatsapp: ambil(r, "NO WHATSAPP"),
+      instagram: linkInstagram(ambil(r, "LINK INSTAGRAM")),
       nama: ambil(r, "NAMA LENGKAP"),
       email: ambil(r, "EMAIL").toLowerCase(),
       peran: ambil(r, "PERAN").toLowerCase() === "admin" ? "admin" : "anggota",

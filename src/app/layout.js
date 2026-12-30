@@ -11,9 +11,7 @@ export default function RootLayout({ children }) {
       <body className={`${jost.className} flex min-h-screen flex-col`}>
         <Navbar />
         <div className="flex-1">{children}</div>
-        <footer className="border-t border-foreground/10 bg-white">
-          <p className="wadah py-6 text-sm">BI Corner, Universitas Darussalam Gontor</p>
-        </footer>
+        <footer className="h-3 border-t-8 border-merah bg-foreground" />
       </body>
     </html>
   );

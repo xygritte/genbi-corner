@@ -1,24 +1,20 @@
 import Link from "next/link";
 
-const PINTU = [
-  ["/struktur", "Struktur pengurus"],
-  ["/keuangan", "Transparansi keuangan"],
-];
-
 export default function Home() {
   return (
     <main>
-      <section className="bg-foreground text-white">
-        <div className="wadah py-20 sm:py-20">
-          <span className="pita h-12 w-4" />
-          <h1 className="max-w-2xl text-4xl font-bold leading-tight sm:text-6xl">BI Corner Universitas Darussalam Gontor</h1>
+      <section className="relative overflow-hidden bg-foreground text-white">
+        <span className="pita absolute right-[12%] top-0 h-64 w-14 sm:h-96 sm:w-24" />
+        <div className="wadah py-24 sm:py-36">
+          <h1 className="text-7xl font-extrabold leading-[0.85] sm:text-[10rem]">BI<br />Corner</h1>
+          <p className="mt-6 text-lg font-medium sm:text-2xl">Universitas Darussalam Gontor</p>
         </div>
       </section>
-      <div className="wadah grid gap-4 py-10 sm:grid-cols-2">
-        {PINTU.map(([href, judul, isi]) => (
-          <Link key={href} href={href} className="panel group p-6 hover:border-foreground">
-            <h2 className="text-2xl font-bold group-hover:underline">{judul}</h2>
-            <p className="mt-2 text-foreground/70">{isi}</p>
+      <div className="wadah grid gap-8 py-16 sm:grid-cols-2">
+        {[["/struktur", "Struktur", "bg-white"], ["/keuangan", "Keuangan", "bg-merah text-white"]].map(([href, nama, warna]) => (
+          <Link key={href} href={href} className={`panel flex min-h-48 items-end justify-between p-6 transition-transform hover:-translate-y-1 ${warna}`}>
+            <h2 className="text-4xl font-extrabold">{nama}</h2>
+            <span aria-hidden="true" className="text-5xl">→</span>
           </Link>
         ))}
       </div>

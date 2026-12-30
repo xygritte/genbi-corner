@@ -16,15 +16,16 @@ export default async function Navbar() {
   const { email, role } = await ambilSesi();
 
   return (
-    <header className="sticky top-0 z-10 border-b border-foreground/10 bg-white">
+    <header className="sticky top-0 z-10 border-b-4 border-foreground bg-white">
       <nav className="wadah flex flex-wrap items-center gap-x-6 gap-y-1 py-3">
         <Link href="/" className="mr-auto">
           <Image src="/logo.png" alt="BI Corner UNIDA Gontor" width={177} height={36} priority />
         </Link>
         <NavLink href="/struktur">Struktur</NavLink>
         {role && <NavLink href="/keuangan">Keuangan</NavLink>}
+        {role && <NavLink href="/profil">Profil</NavLink>}
         {email ? (
-          <form action={keluar}><button className="py-2 font-medium text-merah">Keluar</button></form>
+          <form action={keluar}><button className="py-2 font-bold uppercase text-merah">Keluar</button></form>
         ) : (
           <Link href="/login" className="tombol">Masuk</Link>
         )}

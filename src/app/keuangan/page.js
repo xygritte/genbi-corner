@@ -9,7 +9,7 @@ const persen = (a, b) =>
 
 function Batang({ a, b }) {
   return (
-    <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-foreground/10">
+    <div aria-hidden="true" className="h-2 overflow-hidden bg-foreground/10">
       <div className={`h-full ${a > b ? "bg-merah" : "bg-foreground"}`} style={{ width: `${Math.min(rasio(a, b), 1) * 100}%` }} />
     </div>
   );
@@ -37,10 +37,10 @@ export default async function Keuangan() {
         )}
       </div>
 
-      <section className="mt-6 rounded-2xl bg-foreground p-6 text-white">
+      <section className="mt-6 bg-foreground p-6 text-white">
         <p className="text-white/70">Sisa anggaran</p>
         <p className="text-4xl font-bold tabular-nums">{rupiah(budget - terpakai)}</p>
-        <div className="mt-4 rounded-full bg-white"><Batang a={terpakai} b={budget} /></div>
+        <div className="mt-4 bg-white"><Batang a={terpakai} b={budget} /></div>
         <p className="mt-3 text-sm">Terpakai {rupiah(terpakai)} dari {rupiah(budget)} ({persen(terpakai, budget)})</p>
       </section>
 

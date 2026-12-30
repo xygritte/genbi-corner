@@ -17,7 +17,7 @@ async function simpan(form) {
   redirect(error ? "/buat-sandi?hangus=1" : "/login?pesan=siap");
 }
 
-const kolom = "mt-1 min-h-11 w-full rounded-lg border border-foreground/30 px-3";
+const kolom = "mt-1 min-h-11 w-full border border-foreground/30 px-3";
 
 export default async function BuatSandi({ searchParams }) {
   const { token_hash, gagal, hangus } = await searchParams;
@@ -35,7 +35,7 @@ export default async function BuatSandi({ searchParams }) {
         ) : (
           <form action={simpan}>
             <input type="hidden" name="token" value={token_hash} />
-            {gagal && <p role="alert" className="mt-4 rounded-lg bg-merah/10 p-3">Minimal 8 karakter dan kedua isian harus sama.</p>}
+            {gagal && <p role="alert" className="mt-4 bg-merah/10 p-3">Minimal 8 karakter dan kedua isian harus sama.</p>}
             <label className="mt-5 block">Kata sandi baru
               <input name="sandi" type="password" autoComplete="new-password" minLength={8} required className={kolom} />
             </label>
