@@ -134,6 +134,10 @@ Akibatnya, akun yang dibuat oleh scripts/sinkron-akun.mjs tidak akan memperoleh 
 
 Route /ganti-sandi saat ini membaca properti id dari ambilSesi(). Namun ambilSesi() hanya mengembalikan email, role, dan nama. Properti id tidak tersedia, sehingga halaman dan Server Action akan mengarahkan pengguna ke /login. Jangan menganggap fitur penggantian kata sandi setelah login sudah berfungsi. Pemulihan kata sandi melalui email pada /daftar dan /buat-sandi merupakan alur yang tersedia di kode saat ini.
 
+### 4.6 Pembatasan percobaan login
+
+Login pada src/app/login/page.js saat ini langsung memanggil signInWithPassword(). Tidak ada pemanggilan fungsi pembatasan percobaan login di alur tersebut. Script sinkronisasi mencoba menghapus baris percobaan_login ketika opsi --reset digunakan, tetapi hal ini tidak berarti pembatasan percobaan login sudah aktif. Jangan mengandalkan rate limiting berbasis NIM sampai implementasinya benar-benar terhubung dan diuji.
+
 ## 5. Google Sheets sebagai sumber data
 
 Aplikasi saat ini membaca data anggota dan keuangan dari satu spreadsheet yang ID-nya berasal dari environment variable GOOGLE_SHEET_ID.
@@ -399,19 +403,32 @@ Catatan log pengembangan:
 
 Jangan membagikan isi environment, token, header Authorization, atau kredensial service account saat mengirim log untuk diagnosis.
 
-## 11. Perubahan terakhir yang tercatat
+## 11. Riwayat perubahan sejak panduan sebelumnya
 
-Perubahan setelah pembaruan panduan sebelumnya pada branch main:
+Panduan sebelumnya dibuat sebelum peralihan autentikasi, pemusatan spreadsheet, serta penambahan profil dan foto. Perubahan berikut dirangkum dari riwayat commit branch main:
 
-| Commit | Perubahan |
+| Commit | Ringkasan perubahan |
 |---|---|
-| 60472a2 | Penyesuaian proses foto: kompresi browser, format path foto/NIM.jpg, dan perubahan helper pembacaan foto. Commit ini juga menambahkan dependency @supabase/server. Implementasi Server Action belum mengembalikan hasil upload. |
-| 30f394f | Redirect setelah login diarahkan ke beranda. |
-| d9b0f7f | Navigasi Beranda ditambahkan; perubahan alur tampilan upload foto. |
-| 8987ee2 | Reload halaman diberi jeda satu detik setelah status yang dianggap berhasil. |
+| ac043d8 | Perombakan UI: Navbar memakai NavLink dengan penanda halaman aktif, tampilan transparansi keuangan diperbarui, serta ditambahkan error boundary dan komponen tampilan. |
+| 2d8bb1f | Perubahan besar pada struktur dan pengelolaan akun: alur mulai beralih dari role berbasis tabel akses/trigger ke data anggota, penambahan script sinkronisasi akun, dan perubahan tampilan Struktur. SQL pendaftaran otomatis lama dihapus. |
+| d518ac0, 2e9bd7f | Peralihan login dari Google OAuth ke email dan kata sandi; penambahan alur pendaftaran/pemulihan dan pembuatan kata sandi; route callback OAuth dihapus. |
+| d9c6262 | Pembersihan dokumen lama yang sudah tidak sesuai dengan perubahan implementasi. |
+| e188ef9, 83cff87, e4b9776 | Penyesuaian redirect setelah login dan penyederhanaan konten/tampilan beranda. |
+| 9b2e377 | Penambahan halaman Profil, menu Profil untuk anggota, dan integrasi awal foto profil dengan halaman Struktur. |
+| 60472a2 | Perubahan pengolahan foto di browser, path penyimpanan ke folder foto, dan pembacaan foto dari folder tersebut. Dependency @supabase/server juga ditambahkan. Server Action pada commit ini tidak mengembalikan status upload. |
+| 30f394f | Redirect login diarahkan ke beranda. |
+| d9b0f7f | Penambahan tautan Beranda pada navigasi serta penyesuaian status upload foto. |
+| 8987ee2 | Reload halaman diberi jeda setelah status yang dianggap berhasil. |
 | e98a69e | Favicon diperbarui. |
 
-Snapshot branch main yang menjadi dasar panduan ini: e98a69e5c738770ee78a9c3f6b7f4f5ad9eebc5e.
+Perubahan arsitektur yang perlu diingat:
+- Google OAuth dan callback aplikasi bukan lagi alur login yang digunakan. Login sekarang memakai email dan kata sandi.
+- Sumber data struktur dan keuangan sekarang dibaca dari satu spreadsheet melalui GOOGLE_SHEET_ID, dengan tab Anggota dan Keuangan.
+- Role aplikasi sekarang dibaca dari kolom PERAN pada tab Anggota.
+- Script sinkronisasi akun menghasilkan email sintetis berbasis NIM, tetapi route login dan ambilSesi menggunakan email yang cocok dengan kolom EMAIL. Ketidaksesuaian ini masih perlu diselesaikan.
+- Fitur Profil dan foto sudah masuk ke kode, tetapi Server Action upload foto masih memiliki masalah return value dan penanganan error seperti dijelaskan pada bagian 6.4.
+
+Snapshot branch main yang menjadi dasar panduan ini sebelum pembaruan dokumentasi: e98a69e5c738770ee78a9c3f6b7f4f5ad9eebc5e.
 
 ## 12. Keamanan, privasi, dan serah terima
 
