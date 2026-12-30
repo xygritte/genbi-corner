@@ -16,8 +16,12 @@ async function baca(range) {
     scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
   });
 
+  // Range A1 adalah parameter path; encode karakter khusus seperti ! dan :
+  // agar Google Sheets API menerima rentang secara utuh.
+  const rangePath = encodeURIComponent(range).replace(/!/g, "%21");
+
   const { data } = await client.request({
-    url: `https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${range}?valueRenderOption=UNFORMATTED_VALUE`,
+    url: `https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${rangePath}?valueRenderOption=UNFORMATTED_VALUE`,
   });
 
   return data.values ?? [];
