@@ -1,7 +1,7 @@
 import { JWT } from "google-auth-library";
 import { PETA } from "@/lib/organisasi";
 
-async function baca(range) {
+function klienGoogle() {
   const email = process.env.GOOGLE_CLIENT_EMAIL;
   const privateKey = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n");
   const id = process.env.GOOGLE_SHEET_ID;
@@ -16,9 +16,18 @@ async function baca(range) {
     scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
   });
 
-  // Range A1 adalah parameter path; encode karakter khusus seperti ! dan :
-  // agar Google Sheets API menerima rentang secara utuh.
-  const rangePath = encodeURIComponent(range).replace(/!/g, "%21");
+  return { client, id };
+}
+
+function encodeRange(range) {
+  return encodeURIComponent(range).replace(/[!'()*]/g, (char) =>
+    `%${char.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
+async function baca(range) {
+  const { client, id } = klienGoogle();
+  const rangePath = encodeRange(range);
 
   const { data } = await client.request({
     url: `https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${rangePath}?valueRenderOption=UNFORMATTED_VALUE`,
@@ -27,10 +36,38 @@ async function baca(range) {
   return data.values ?? [];
 }
 
+async function namaTabStruktur() {
+  const { client, id } = klienGoogle();
+  const { data } = await client.request({
+    url: `https://sheets.googleapis.com/v4/spreadsheets/${id}?fields=sheets(properties(title,sheetId))`,
+  });
+
+  const tabs = (data.sheets ?? [])
+    .map((sheet) => sheet.properties?.title)
+    .filter(Boolean);
+
+  const normalisasi = (nama) => nama.trim().toLocaleLowerCase("id-ID");
+  const tepat = tabs.find((nama) => normalisasi(nama) === "struktur");
+  if (tepat) return tepat;
+
+  const kandidat = tabs.filter((nama) => normalisasi(nama).includes("struktur"));
+  if (kandidat.length === 1) return kandidat[0];
+
+  if (kandidat.length === 0) {
+    throw new Error(
+      `Tab Struktur tidak ditemukan. Tab pada spreadsheet: ${tabs.join(", ") || "(tidak ada)"}`
+    );
+  }
+
+  throw new Error(
+    `Ditemukan beberapa tab yang mengandung kata Struktur: ${kandidat.join(", ")}. Gunakan satu nama tab yang jelas.`
+  );
+}
+
 const angka = (v) =>
   typeof v === "number"
     ? v
-    : Number(String(v ?? "").replace(/[^\d-]/g, "")) || 0;
+    : Number(String(v ?? "").replace(/[^\\d-]/g, "")) || 0;
 
 export async function ambilKeuangan() {
   return (await baca("Keuangan!A2:G"))
@@ -49,19 +86,23 @@ function linkFoto(url) {
   if (!nilai) return "";
 
   const id =
-    nilai.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/)?.[1] ??
-    nilai.match(/[?&]id=([\w-]+)/)?.[1];
+    nilai.match(/drive\\.google\\.com\\/(?:file\\/d\\/|open\\?id=)([\\w-]+)/)?.[1] ??
+    nilai.match(/[?&]id=([\\w-]+)/)?.[1];
 
   return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w300` : nilai;
 }
 
 export async function ambilStruktur() {
-  const [judul = [], ...baris] = await baca("Struktur!A:Z");
+  const namaTab = await namaTabStruktur();
+  const rentang = `'${namaTab.replace(/'/g, "''")}'!A1:Z10000`;
+  const [judul = [], ...baris] = await baca(rentang);
   const kolom = judul.map((j) => String(j).trim().toUpperCase());
   const indeks = (nama) => kolom.indexOf(nama);
 
   if (indeks("NAMA LENGKAP") === -1 || indeks("DIVISI") === -1) {
-    throw new Error("Header NAMA LENGKAP atau DIVISI tidak ditemukan pada tab Struktur.");
+    throw new Error(
+      `Header NAMA LENGKAP atau DIVISI tidak ditemukan pada tab "${namaTab}". Header ditemukan: ${kolom.join(", ")}`
+    );
   }
 
   return baris
@@ -72,7 +113,7 @@ export async function ambilStruktur() {
       };
 
       const asli = ambil("DIVISI");
-      const kunci = asli.toUpperCase().replace(/\s+/g, " ");
+      const kunci = asli.toUpperCase().replace(/\\s+/g, " ");
       const [divisi, jabatanDasar] = PETA[kunci] ?? ["Lainnya", asli || "Anggota"];
 
       return {
