@@ -21,15 +21,32 @@ export default async function Login({ searchParams }) {
   const { gagal, ditolak } = await searchParams;
 
   return (
-    <form action={masuk} className="mx-auto flex max-w-sm flex-col gap-3 px-4 py-8">
-      <h1 className="text-2xl font-bold">Login</h1>
-      {gagal && <p className="text-red-600">Login gagal. Coba lagi.</p>}
-      {ditolak && (
-        <p className="text-red-600">
-          Email ini belum terdaftar. Hubungi admin, atau klik Keluar untuk memakai akun lain.
+    <main className="mx-auto flex max-w-sm flex-col gap-3 px-4 py-8">
+      <h1 className="text-2xl font-bold">Masuk atau Daftar</h1>
+      <p className="text-sm text-muted-foreground">
+        Pengguna baru dapat membuat akun secara otomatis menggunakan Google.
+        Setiap akun baru mendapatkan akses sebagai anggota BI Corner.
+      </p>
+
+      {gagal && (
+        <p role="alert" className="text-sm text-red-600">
+          Proses Google Login gagal. Periksa konfigurasi OAuth atau coba lagi.
         </p>
       )}
-      <button className="rounded border p-3 font-semibold">Masuk dengan Google</button>
-    </form>
+      {ditolak && (
+        <p role="alert" className="text-sm text-red-600">
+          Akun berhasil masuk, tetapi belum memiliki akses BI Corner. Hubungi admin.
+        </p>
+      )}
+
+      <form action={masuk}>
+        <button className="w-full rounded border p-3 font-semibold">
+          Daftar / Masuk dengan Google
+        </button>
+      </form>
+      <p className="text-xs text-muted-foreground">
+        Dengan melanjutkan, Anda menggunakan akun Google untuk autentikasi BI Corner.
+      </p>
+    </main>
   );
 }
