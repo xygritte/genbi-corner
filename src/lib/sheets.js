@@ -1,10 +1,12 @@
 import { JWT } from "google-auth-library";
 import { PETA } from "@/lib/organisasi";
 
-function klienGoogle() {
+const STRUKTUR_SPREADSHEET_ID = "1yOt4kTQ5lkvo2I4niZWKxizG8xn3ivYr0Fp5rpvl6xE";
+
+function klienGoogle(spreadsheetId = process.env.GOOGLE_SHEET_ID) {
   const email = process.env.GOOGLE_CLIENT_EMAIL;
   const privateKey = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n");
-  const id = process.env.GOOGLE_SHEET_ID;
+  const id = spreadsheetId;
 
   if (!email || !privateKey || !id) {
     throw new Error("Konfigurasi Google Sheets belum lengkap.");
@@ -25,8 +27,8 @@ function encodeRange(range) {
   );
 }
 
-async function baca(range) {
-  const { client, id } = klienGoogle();
+async function baca(range, spreadsheetId) {
+  const { client, id } = klienGoogle(spreadsheetId);
   const rangePath = encodeRange(range);
 
   const { data } = await client.request({
@@ -34,34 +36,6 @@ async function baca(range) {
   });
 
   return data.values ?? [];
-}
-
-async function namaTabStruktur() {
-  const { client, id } = klienGoogle();
-  const { data } = await client.request({
-    url: `https://sheets.googleapis.com/v4/spreadsheets/${id}?fields=sheets(properties(title,sheetId))`,
-  });
-
-  const tabs = (data.sheets ?? [])
-    .map((sheet) => sheet.properties?.title)
-    .filter(Boolean);
-
-  const normalisasi = (nama) => nama.trim().toLocaleLowerCase("id-ID");
-  const tepat = tabs.find((nama) => normalisasi(nama) === "struktur");
-  if (tepat) return tepat;
-
-  const kandidat = tabs.filter((nama) => normalisasi(nama).includes("struktur"));
-  if (kandidat.length === 1) return kandidat[0];
-
-  if (kandidat.length === 0) {
-    throw new Error(
-      `Tab Struktur tidak ditemukan. Tab pada spreadsheet: ${tabs.join(", ") || "(tidak ada)"}`
-    );
-  }
-
-  throw new Error(
-    `Ditemukan beberapa tab yang mengandung kata Struktur: ${kandidat.join(", ")}. Gunakan satu nama tab yang jelas.`
-  );
 }
 
 function angka(v) {
@@ -103,16 +77,17 @@ function linkFoto(url) {
 }
 
 export async function ambilStruktur() {
-  const namaTab = await namaTabStruktur();
-  const namaAman = namaTab.replace(/'/g, "''");
-  const rentang = `'${namaAman}'!A1:Z10000`;
-  const [judul = [], ...baris] = await baca(rentang);
+  // Data struktur organisasi disimpan pada spreadsheet terpisah dari data keuangan.
+  const [judul = [], ...baris] = await baca(
+    "'struktur'!A1:H998",
+    STRUKTUR_SPREADSHEET_ID
+  );
   const kolom = judul.map((j) => String(j).trim().toUpperCase());
   const indeks = (nama) => kolom.indexOf(nama);
 
   if (indeks("NAMA LENGKAP") === -1 || indeks("DIVISI") === -1) {
     throw new Error(
-      `Header NAMA LENGKAP atau DIVISI tidak ditemukan pada tab "${namaTab}". Header ditemukan: ${kolom.join(", ")}`
+      `Header NAMA LENGKAP atau DIVISI tidak ditemukan pada spreadsheet struktur. Header ditemukan: ${kolom.join(", ")}`
     );
   }
 
@@ -130,8 +105,8 @@ export async function ambilStruktur() {
       return {
         nama: ambil("NAMA LENGKAP"),
         divisi,
-        jabatan: ambil("JABATAN") || jabatanDasar,
-        foto_url: linkFoto(ambil("FOTO")),
+        jabatan: jabatanDasar,
+        foto_url: "",
       };
     })
     .filter((anggota) => anggota.nama);
