@@ -52,7 +52,7 @@ function linkFoto(url) {
 }
 
 export async function ambilStruktur() {
-  const [judul = [], ...baris] = await baca("Struktur!A1:Z");
+  const [judul = [], ...baris] = await baca("Struktur!A:Z");
   const kolom = judul.map((j) => String(j).trim().toUpperCase());
   const indeks = (nama) => kolom.indexOf(nama);
 
