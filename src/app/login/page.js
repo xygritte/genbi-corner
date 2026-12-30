@@ -1,25 +1,35 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 
-async function login(formData) {
+async function masuk() {
   "use server";
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: formData.get("email"),
-    password: formData.get("password"),
+  const db = await createClient();
+  const origin = (await headers()).get("origin");
+
+  if (!origin) redirect("/login?gagal=1");
+
+  const { data, error } = await db.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${origin}/auth/callback` },
   });
-  redirect(error ? "/login?gagal=1" : "/keuangan");
+
+  redirect(error || !data?.url ? "/login?gagal=1" : data.url);
 }
 
 export default async function Login({ searchParams }) {
-  const { gagal } = await searchParams;
+  const { gagal, ditolak } = await searchParams;
+
   return (
-    <form action={login} className="mx-auto flex max-w-sm flex-col gap-3 p-8">
-      <h1 className="text-2xl font-bold">Login Anggota</h1>
-      {gagal && <p className="text-red-600">Email atau password salah.</p>}
-      <input name="email" type="email" placeholder="Email" required className="rounded border p-2" />
-      <input name="password" type="password" placeholder="Password" required className="rounded border p-2" />
-      <button className="rounded border p-2 font-semibold">Masuk</button>
+    <form action={masuk} className="mx-auto flex max-w-sm flex-col gap-3 px-4 py-8">
+      <h1 className="text-2xl font-bold">Login</h1>
+      {gagal && <p className="text-red-600">Login gagal. Coba lagi.</p>}
+      {ditolak && (
+        <p className="text-red-600">
+          Email ini belum terdaftar. Hubungi admin, atau klik Keluar untuk memakai akun lain.
+        </p>
+      )}
+      <button className="rounded border p-3 font-semibold">Masuk dengan Google</button>
     </form>
   );
 }
