@@ -64,10 +64,14 @@ async function namaTabStruktur() {
   );
 }
 
-const angka = (v) =>
-  typeof v === "number"
-    ? v
-    : Number(String(v ?? "").replace(/[^\\d-]/g, "")) || 0;
+function angka(v) {
+  if (typeof v === "number") return v;
+  const karakterAngka = [...String(v ?? "")].filter(
+    (karakter) =>
+      (karakter >= "0" && karakter <= "9") || karakter === "-"
+  );
+  return Number(karakterAngka.join("")) || 0;
+}
 
 export async function ambilKeuangan() {
   return (await baca("Keuangan!A2:G"))
@@ -85,16 +89,23 @@ function linkFoto(url) {
   const nilai = String(url ?? "").trim();
   if (!nilai) return "";
 
-  const id =
-    nilai.match(/drive\\.google\\.com\\/(?:file\\/d\\/|open\\?id=)([\\w-]+)/)?.[1] ??
-    nilai.match(/[?&]id=([\\w-]+)/)?.[1];
+  try {
+    const parsed = new URL(nilai);
+    const bagianPath = parsed.pathname.split("/").filter(Boolean);
+    const indeksD = bagianPath.indexOf("d");
+    const idD = indeksD >= 0 ? bagianPath[indeksD + 1] : "";
+    const id = parsed.searchParams.get("id") || idD;
 
-  return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w300` : nilai;
+    return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w300` : nilai;
+  } catch {
+    return nilai;
+  }
 }
 
 export async function ambilStruktur() {
   const namaTab = await namaTabStruktur();
-  const rentang = `'${namaTab.replace(/'/g, "''")}'!A1:Z10000`;
+  const namaAman = namaTab.replace(/'/g, "''");
+  const rentang = `'${namaAman}'!A1:Z10000`;
   const [judul = [], ...baris] = await baca(rentang);
   const kolom = judul.map((j) => String(j).trim().toUpperCase());
   const indeks = (nama) => kolom.indexOf(nama);
@@ -113,7 +124,7 @@ export async function ambilStruktur() {
       };
 
       const asli = ambil("DIVISI");
-      const kunci = asli.toUpperCase().replace(/\\s+/g, " ");
+      const kunci = asli.trim().toUpperCase().split(" ").filter(Boolean).join(" ");
       const [divisi, jabatanDasar] = PETA[kunci] ?? ["Lainnya", asli || "Anggota"];
 
       return {
