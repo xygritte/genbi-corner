@@ -1,5 +1,8 @@
 import { JWT } from "google-auth-library";
 
+const angka = (v) =>
+  typeof v === "number" ? v : Number(String(v ?? "").replace(/[^\d-]/g, "")) || 0;
+
 export async function ambilKeuangan() {
   const client = new JWT({
     email: process.env.GOOGLE_CLIENT_EMAIL,
@@ -8,14 +11,16 @@ export async function ambilKeuangan() {
   });
   const id = process.env.GOOGLE_SHEET_ID;
   const { data } = await client.request({
-    url: `https://sheets.googleapis.com/v4/spreadsheets/${id}/values/Keuangan!A2:E?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`,
+    url: `https://sheets.googleapis.com/v4/spreadsheets/${id}/values/Keuangan!A2:G?valueRenderOption=UNFORMATTED_VALUE`,
   });
 
-  return (data.values ?? []).map(([tanggal, keterangan, kategori, masuk, keluar]) => ({
-    tanggal,
-    keterangan,
-    kategori,
-    masuk: Number(masuk) || 0,
-    keluar: Number(keluar) || 0,
-  }));
+  return (data.values ?? [])
+    .filter((r) => r[0] && r[1])
+    .map(([no, acara, terpakai, budget, , , status]) => ({
+      no,
+      acara,
+      terpakai: angka(terpakai),
+      budget: angka(budget),
+      status,
+    }));
 }
