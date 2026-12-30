@@ -45,12 +45,21 @@ Jangan membuat formulir publik yang memungkinkan pengguna memilih role admin.
 5. Gunakan domain HTTPS Vercel untuk pengujian produksi.
 
 ## 5. Google Sheets
-- Spreadsheet tetap Restricted.
-- Service account diberi akses Viewer.
-- Setiap admin organisasi diberi akses Editor secara terpisah.
-- Tab `Keuangan` memakai kolom sesuai panduan proyek.
-- Tab `Struktur` memakai header `NAMA LENGKAP`, `DIVISI`, dan kolom opsional `JABATAN`, `FOTO`.
-- Jangan mengisi data pribadi yang tidak ingin dipublikasikan pada kolom nama, jabatan, divisi, dan foto.
+
+BI Corner menggunakan dua spreadsheet terpisah:
+
+| Fungsi | Spreadsheet | Tab |
+|---|---|---|
+| Keuangan | Dikonfigurasi melalui `GOOGLE_SHEET_ID` | `Keuangan` |
+| Struktur organisasi | `1yOt4kTQ5lkvo2I4niZWKxizG8xn3ivYr0Fp5rpvl6xE` | `struktur` |
+
+- Berikan service account `GOOGLE_CLIENT_EMAIL` akses **Viewer** pada kedua spreadsheet.
+- Setiap admin organisasi yang perlu mengubah data diberi akses Editor secara terpisah.
+- Spreadsheet struktur memiliki header: `NAMA LENGKAP`, `NIM`, `PRODI`, `SEMESTER`, `KAMPUS`, `DIVISI`, `NO WHATSAPP`, `LINK INSTAGRAM`.
+- Kode aplikasi memetakan nilai pada kolom `DIVISI` menjadi kelompok dan jabatan. Kolom tambahan lookup pada spreadsheet tidak diperlakukan sebagai data anggota.
+- Spreadsheet struktur saat ini tidak memiliki kolom foto; kartu anggota akan menampilkan nama dan jabatan tanpa foto.
+- Halaman publik hanya menampilkan nama, kelompok/divisi, dan jabatan. NIM, prodi, semester, kampus, WhatsApp, serta Instagram tidak ditampilkan.
+- Jika muncul error 403 dari Google Sheets API, pastikan spreadsheet struktur juga sudah dibagikan kepada service account.
 
 ## 6. Variabel lingkungan
 Isi di `.env.local` dan Vercel:
