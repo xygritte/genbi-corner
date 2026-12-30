@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { tambah, ubah, hapus, tambahJabatan, hapusJabatan } from "./actions";
+import PilihJabatan from "./PilihJabatan";
 
 const kotak = "rounded border p-2";
 
@@ -32,52 +33,50 @@ export default async function AdminAnggota({ searchParams }) {
   const { gagal } = await searchParams;
 
   return (
-    <main className="mx-auto max-w-xl p-8">
-      <h1 className="text-2xl font-bold">Kelola Anggota</h1>
+    <main className="mx-auto max-w-xl px-4 py-8">
+      <h1 className="text-2xl font-bold">Anggota & Jabatan</h1>
       {gagal && <p className="text-red-600">Perubahan gagal disimpan.</p>}
 
       <form action={tambah} className="mt-4 flex flex-col gap-2">
         <Kolom />
-        <button className={kotak}>Tambah</button>
+        <button className={kotak}>Tambah anggota</button>
       </form>
 
-            {anggota?.map((a) => (
-              <details key={a.id} className="mt-3 border-t pt-3">
-                <summary>
-                  {a.nama} ({a.struktur.map((s) => s.jabatan).join(", ") || "belum ada jabatan"})
-                </summary>
+      {anggota?.map((a) => (
+        <details key={a.id} className="mt-3 border-t pt-3">
+          <summary>
+            {a.nama} ({a.struktur.map((s) => s.jabatan).join(", ") || "belum ada jabatan"})
+          </summary>
 
-                <h2 className="mt-3 font-bold">Data anggota</h2>
-                <form action={ubah} className="mt-2 flex flex-col gap-2">
-                  <input type="hidden" name="id" value={a.id} />
-                  <Kolom a={a} />
-                  <button className={kotak}>Simpan</button>
-                </form>
+          <h2 className="mt-3 font-bold">Data anggota</h2>
+          <form action={ubah} className="mt-2 flex flex-col gap-2">
+            <input type="hidden" name="id" value={a.id} />
+            <Kolom a={a} />
+            <button className={kotak}>Simpan</button>
+          </form>
 
-                <h2 className="mt-4 font-bold">Jabatan</h2>
-                {a.struktur.map((s) => (
-                  <form key={s.id} action={hapusJabatan} className="mt-2 flex justify-between gap-3">
-                    <input type="hidden" name="id" value={s.id} />
-                    <span>{s.jabatan} {s.divisi} ({s.periode})</span>
-                    <button className="text-red-600">Hapus jabatan</button>
-                  </form>
-                ))}
+          <h2 className="mt-4 font-bold">Jabatan</h2>
+          {a.struktur.map((s) => (
+            <form key={s.id} action={hapusJabatan} className="mt-2 flex justify-between gap-3">
+              <input type="hidden" name="id" value={s.id} />
+              <span>{s.jabatan}, {s.divisi} ({s.periode})</span>
+              <button className="text-red-600">Hapus jabatan</button>
+            </form>
+          ))}
 
-                <form action={tambahJabatan} className="mt-2 flex flex-col gap-2">
-                  <input type="hidden" name="anggota_id" value={a.id} />
-                  <input name="jabatan" placeholder="Jabatan, mis. Ketua" required className={kotak} />
-                  <input name="divisi" placeholder="Divisi" className={kotak} />
-                  <input name="periode" placeholder="Periode, mis. 2026/2027" required className={kotak} />
-                  <input name="urutan" type="number" placeholder="Urutan tampil (1 = paling atas)" className={kotak} />
-                  <button className={kotak}>Tambah jabatan</button>
-                </form>
+          <form action={tambahJabatan} className="mt-2 flex flex-col gap-2">
+            <input type="hidden" name="anggota_id" value={a.id} />
+            <PilihJabatan />
+            <input name="periode" placeholder="Periode, mis. 2026/2027" required className={kotak} />
+            <button className={kotak}>Tambah jabatan</button>
+          </form>
 
-                <form action={hapus} className="mt-4">
-                  <input type="hidden" name="id" value={a.id} />
-                  <button className="text-red-600">Hapus anggota permanen</button>
-                </form>
-              </details>
-            ))}
+          <form action={hapus} className="mt-4">
+            <input type="hidden" name="id" value={a.id} />
+            <button className="text-red-600">Hapus anggota permanen</button>
+          </form>
+        </details>
+      ))}
     </main>
   );
 }
