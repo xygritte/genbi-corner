@@ -9,7 +9,7 @@ async function masuk(form) {
     email: String(form.get("email")).trim().toLowerCase(),
     password: String(form.get("sandi")),
   });
-  redirect(error ? "/login?pesan=salah" : "/keuangan");
+  redirect(error ? "/login?pesan=salah" : "/.");
 }
 
 const PESAN = { salah: "Email atau kata sandi salah.", siap: "Kata sandi tersimpan. Silakan masuk." };
