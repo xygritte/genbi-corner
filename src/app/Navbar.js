@@ -13,7 +13,7 @@ async function keluar() {
 }
 
 export default async function Navbar() {
-  const { nim } = await ambilSesi();
+  const { email, role } = await ambilSesi();
 
   return (
     <header className="sticky top-0 z-10 border-b border-foreground/10 bg-white">
@@ -22,8 +22,8 @@ export default async function Navbar() {
           <Image src="/logo.png" alt="BI Corner UNIDA Gontor" width={177} height={36} priority />
         </Link>
         <NavLink href="/struktur">Struktur</NavLink>
-        {nim && <NavLink href="/keuangan">Keuangan</NavLink>}
-        {nim ? (
+        {role && <NavLink href="/keuangan">Keuangan</NavLink>}
+        {email ? (
           <form action={keluar}><button className="py-2 font-medium text-merah">Keluar</button></form>
         ) : (
           <Link href="/login" className="tombol">Masuk</Link>
