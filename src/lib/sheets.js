@@ -59,23 +59,6 @@ export async function ambilKeuangan() {
     }));
 }
 
-function linkFoto(url) {
-  const nilai = String(url ?? "").trim();
-  if (!nilai) return "";
-
-  try {
-    const parsed = new URL(nilai);
-    const bagianPath = parsed.pathname.split("/").filter(Boolean);
-    const indeksD = bagianPath.indexOf("d");
-    const idD = indeksD >= 0 ? bagianPath[indeksD + 1] : "";
-    const id = parsed.searchParams.get("id") || idD;
-
-    return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w300` : nilai;
-  } catch {
-    return nilai;
-  }
-}
-
 export async function ambilStruktur() {
   // Data struktur organisasi disimpan pada spreadsheet terpisah dari data keuangan.
   const [judul = [], ...baris] = await baca(
