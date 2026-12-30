@@ -59,10 +59,25 @@ export async function ambilKeuangan() {
     }));
 }
 
+// Hanya menghasilkan link ke instagram.com; menerima URL, @nama, atau nama akun
+function linkInstagram(isi) {
+  const nama = isi
+    .replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "")
+    .replace(/^@/, "")
+    .split(/[/?#]/)[0];
+  return /^[\w.]{1,30}$/.test(nama) ? `https://www.instagram.com/${nama}/` : "";
+}
+
+function linkFoto(url) {
+  const id = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/)?.[1];
+  if (id) return `https://drive.google.com/thumbnail?id=${id}&sz=w300`;
+  return url.startsWith("https://") ? url : "";
+}
+
 export async function ambilStruktur() {
   // Data struktur organisasi disimpan pada spreadsheet terpisah dari data keuangan.
   const [judul = [], ...baris] = await baca(
-    "'struktur'!A1:H998",
+    "'struktur'!A1:Z998",
     STRUKTUR_SPREADSHEET_ID
   );
   const kolom = judul.map((j) => String(j).trim().toUpperCase());
@@ -89,7 +104,11 @@ export async function ambilStruktur() {
         nama: ambil("NAMA LENGKAP"),
         divisi,
         jabatan: jabatanDasar,
-        foto_url: "",
+        prodi: ambil("PRODI"),
+        semester: ambil("SEMESTER"),
+        nim: ambil("NIM"),
+        instagram: linkInstagram(ambil("LINK INSTAGRAM")),
+        foto_url: linkFoto(ambil("FOTO")),
       };
     })
     .filter((anggota) => anggota.nama);

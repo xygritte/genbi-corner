@@ -1,18 +1,51 @@
+import Image from "next/image";
 import { ambilStruktur } from "@/lib/sheets";
 import { KELOMPOK, URUTAN } from "@/lib/organisasi";
 
-const inisial = (nama) => nama.split(/\s+/).slice(0, 2).map((k) => k[0]).join("").toUpperCase();
 const posisi = (j) => (URUTAN.indexOf(j) < 0 ? URUTAN.length : URUTAN.indexOf(j));
+
+function Kartu({ a }) {
+  const judul = a.divisi === "BPH" ? a.jabatan : a.divisi;
+  const studi = [a.prodi, a.semester && `Semester ${a.semester}`].filter(Boolean).join(" / ");
+
+  return (
+    <li className="panel relative flex flex-col text-center">
+      <span className="pita absolute -top-2 left-5 h-12 w-5" />
+      <p className="flex min-h-16 items-center justify-center rounded-t-2xl bg-foreground py-3 pl-12 pr-3 font-semibold leading-tight text-white">
+      {judul}
+      </p>
+      <div className="flex flex-col items-center p-5">
+        {a.foto_url ? (
+          <Image src={a.foto_url} alt={`Foto ${a.nama}`} width={112} height={112} unoptimized
+            className="size-28 rounded-full object-cover" />
+        ) : (
+          <svg aria-hidden="true" viewBox="0 0 100 100" className="size-28 rounded-full bg-neutral-300 text-neutral-50">
+            <circle cx="50" cy="38" r="19" fill="currentColor" />
+            <path d="M14 100c0-24 16-36 36-36s36 12 36 36z" fill="currentColor" />
+          </svg>
+        )}
+        {a.instagram ? (
+          <a href={a.instagram} target="_blank" rel="noopener noreferrer"
+            className="mt-4 text-lg font-bold underline decoration-merah underline-offset-4 hover:text-merah">
+            {a.nama}
+            <span className="sr-only"> (buka Instagram)</span>
+          </a>
+        ) : (
+          <p className="mt-4 text-lg font-bold">{a.nama}</p>
+        )}
+        {a.jabatan === "Koordinator" && <p className="font-semibold text-merah">Koordinator</p>}
+        {studi && <p className="mt-1 text-foreground/80">{studi}</p>}
+        {a.nim && <p className="tabular-nums text-foreground/60">{a.nim}</p>}
+      </div>
+    </li>
+  );
+}
 
 export default async function Struktur() {
   const data = await ambilStruktur().catch((e) => {
     console.error("[STRUKTUR]", e);
     return null;
   });
-  const bph = (data ?? []).filter((a) => a.divisi === "BPH").sort((a, b) => posisi(a.jabatan) - posisi(b.jabatan));
-  const divisi = KELOMPOK.filter((k) => k !== "BPH")
-    .map((nama) => [nama, (data ?? []).filter((a) => a.divisi === nama).sort((a, b) => posisi(a.jabatan) - posisi(b.jabatan))])
-    .filter(([, orang]) => orang.length);
 
   return (
     <main className="wadah py-10">
@@ -27,38 +60,21 @@ export default async function Struktur() {
       )}
       {data?.length === 0 && <p className="panel mt-6 p-6">Belum ada data pengurus.</p>}
 
-      {bph.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-xl font-bold">Badan Pengurus Harian</h2>
-          <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-            {bph.map((a, i) => (
-              <li key={i} className="panel overflow-hidden text-center">
-                <p className="bg-foreground px-2 py-2 text-sm font-semibold text-white">{a.jabatan}</p>
-                <p aria-hidden="true" className="mx-auto mt-4 grid size-16 place-items-center rounded-full bg-background text-xl font-bold">{inisial(a.nama)}</p>
-                <p className="p-3 font-semibold">{a.nama}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {KELOMPOK.map((kelompok) => {
+        const orang = (data ?? [])
+          .filter((a) => a.divisi === kelompok)
+          .sort((a, b) => posisi(a.jabatan) - posisi(b.jabatan));
+        if (!orang.length) return null;
 
-      <div className="mt-8 grid items-start gap-4 md:grid-cols-3">
-        {divisi.map(([nama, orang]) => (
-          <section key={nama} className="panel overflow-hidden">
-            <h2 className="border-b-4 border-merah p-4 text-lg font-bold">
-              {nama} <span className="block text-sm font-normal text-foreground/60">{orang.length} orang</span>
-            </h2>
-            <ul className="divide-y divide-foreground/10">
-              {orang.map((a, i) => (
-                <li key={i} className="px-4 py-3">
-                  {a.nama}
-                  {a.jabatan !== "Anggota" && <span className="block text-sm text-merah">{a.jabatan}</span>}
-                </li>
-              ))}
+        return (
+          <section key={kelompok} className="mt-10">
+            <h2 className="text-xl font-bold">{kelompok === "BPH" ? "Badan Pengurus Harian" : kelompok}</h2>
+            <ul className="mt-5 grid gap-x-4 gap-y-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              {orang.map((a, i) => <Kartu key={i} a={a} />)}
             </ul>
           </section>
-        ))}
-      </div>
+        );
+      })}
     </main>
   );
 }
