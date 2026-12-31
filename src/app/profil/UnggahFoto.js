@@ -89,12 +89,7 @@ export default function UnggahFoto() {
       const berhasil = await unggahFoto(form);
 
       if (!berhasil) {
-        setStatus(
-          "Berhasil mengunggah foto."
-        );
-        setTimeout(() => {
-        window.location.reload();
-        }, 1000);
+        setStatus("Gagal mengunggah foto. Silakan coba lagi.");
         return;
       }
 

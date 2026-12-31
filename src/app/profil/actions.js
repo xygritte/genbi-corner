@@ -21,4 +21,11 @@ export async function unggahFoto(form) {
     contentType: "image/jpeg",
     upsert: true
   });
+  if (error) {
+    console.error("[FOTO]", error.message);
+    return false;
+  }
+  revalidatePath("/profil");
+  revalidatePath("/struktur");
+  return true;
 }
