@@ -1,6 +1,6 @@
 # Panduan Pengerjaan Web BI Corner UNIDA Gontor
 
-Dokumen ini menjadi acuan teknis untuk pengembangan, konfigurasi, pengujian, dan serah terima BI Corner. Isinya mengikuti kode pada branch main yang diperiksa pada 31 Desember 2026. Bagian **Status dan keterbatasan implementasi** membedakan fitur yang sudah tersedia dari alur yang masih memiliki masalah.
+Dokumen ini menjadi acuan teknis untuk pengembangan, konfigurasi, pengujian, dan serah terima BI Corner. Isinya mengikuti kode pada branch main yang diperiksa pada 31 Desember 2026 (commit 4070f5d). 
 
 ## 1. Gambaran aplikasi
 
@@ -40,7 +40,6 @@ Lokasi file penting:
 | src/app/login/page.js | Login email dan kata sandi |
 | src/app/daftar/page.js | Pendaftaran awal atau permintaan tautan pemulihan |
 | src/app/buat-sandi/page.js | Membuat atau mengatur ulang kata sandi melalui token email |
-| src/app/ganti-sandi/page.js | Halaman penggantian kata sandi setelah login; saat ini belum berfungsi karena kontrak data sesi tidak menyediakan ID pengguna |
 | src/app/keuangan/page.js | Transparansi keuangan untuk anggota terdaftar |
 | src/app/profil/page.js | Profil anggota |
 | src/app/profil/UnggahFoto.js | Pemilihan, pemotongan, dan pengiriman foto dari browser |
@@ -53,7 +52,6 @@ Lokasi file penting:
 | src/lib/foto.js | Membaca daftar foto dari Supabase Storage |
 | src/lib/organisasi.js | Pemetaan divisi, kelompok, dan urutan jabatan |
 | src/proxy.js | Penyegaran sesi Supabase pada request |
-| scripts/sinkron-akun.mjs | Sinkronisasi akun Auth berdasarkan data anggota dan tanggal lahir |
 
 ## 3. Route dan hak akses
 
@@ -66,7 +64,6 @@ Lokasi file penting:
 | /buat-sandi | Hanya dengan token pemulihan yang valid | Hanya dengan token pemulihan yang valid |
 | /keuangan | Dialihkan ke login | Bisa jika email cocok dengan data anggota dan role tersedia |
 | /profil | Dialihkan ke login | Bisa jika email cocok dengan data anggota |
-| /ganti-sandi | Dialihkan ke login | Saat ini tidak dapat digunakan karena masalah data sesi |
 
 Pada Navbar, tautan Keuangan dan Profil ditampilkan ketika nilai role dari ambilSesi() tersedia. Tombol Edit di Google Sheets pada halaman Keuangan hanya ditampilkan ketika nilai role sama dengan admin.
 
@@ -120,23 +117,11 @@ Route /buat-sandi membaca token_hash dari tautan pemulihan. Ketika formulir disi
 
 Tautan yang kedaluwarsa atau sudah digunakan harus diminta ulang melalui /daftar.
 
-### 4.4 Ketidaksesuaian sinkronisasi akun yang harus diselesaikan
+### 4.4 Lupa atau ganti kata sandi
 
-Ada dua mekanisme akun yang saat ini belum konsisten:
+Gunakan `/daftar` (Daftar / lupa sandi). Tautan dikirim ke email anggota, lalu kata sandi baru dibuat di `/buat-sandi`. Tidak ada halaman ganti sandi terpisah.
 
-- Route /daftar membuat akun menggunakan email asli dari kolom EMAIL.
-- scripts/sinkron-akun.mjs membuat akun menggunakan email sintetis dengan format NIM@anggota.bicorner.id.
-- src/lib/akses.js hanya mencocokkan email sesi dengan kolom EMAIL pada Google Sheets.
-
-Akibatnya, akun yang dibuat oleh scripts/sinkron-akun.mjs tidak akan memperoleh role aplikasi apabila nilai EMAIL pada sheet tidak sama dengan email sintetis tersebut. Selain itu, scripts/sinkron-akun.mjs menulis role ke app_metadata, sedangkan aplikasi membaca role dari kolom PERAN pada sheet. Tentukan satu skema identitas akun sebelum menjalankan sinkronisasi massal atau mengubah data email.
-
-### 4.5 Penggantian kata sandi setelah login
-
-Route /ganti-sandi saat ini membaca properti id dari ambilSesi(). Namun ambilSesi() hanya mengembalikan email, role, dan nama. Properti id tidak tersedia, sehingga halaman dan Server Action akan mengarahkan pengguna ke /login. Jangan menganggap fitur penggantian kata sandi setelah login sudah berfungsi. Pemulihan kata sandi melalui email pada /daftar dan /buat-sandi merupakan alur yang tersedia di kode saat ini.
-
-### 4.6 Pembatasan percobaan login
-
-Login pada src/app/login/page.js saat ini langsung memanggil signInWithPassword(). Tidak ada pemanggilan fungsi pembatasan percobaan login di alur tersebut. Script sinkronisasi mencoba menghapus baris percobaan_login ketika opsi --reset digunakan, tetapi hal ini tidak berarti pembatasan percobaan login sudah aktif. Jangan mengandalkan rate limiting berbasis NIM sampai implementasinya benar-benar terhubung dan diuji.
+Pembatasan percobaan login mengandalkan bawaan Supabase Auth; aplikasi tidak menambah pembatasan sendiri.
 
 ## 5. Google Sheets sebagai sumber data
 
@@ -175,12 +160,7 @@ Untuk halaman Struktur:
 - Jika foto Supabase untuk NIM tersedia, foto Supabase diprioritaskan; jika tidak, aplikasi memakai nilai FOTO dari sheet.
 - Nilai DIVISI dipetakan melalui src/lib/organisasi.js. Kolom JABATAN tidak dipakai oleh ambilStruktur() saat ini.
 
-Untuk scripts/sinkron-akun.mjs, tab Anggota juga harus memiliki:
-- TANGGAL LAHIR, dengan format DD/MM/YYYY atau nilai tanggal numerik Google Sheets.
-- Kolom DIVISI.
-- Kolom JABATAN dibaca oleh script untuk menentukan metadata koordinator, meskipun tidak dipakai oleh pemetaan tampilan Struktur.
-
-Jangan mengganti nama header, nama tab, atau memindahkan kolom tanpa menguji pembacaan aplikasi dan script sinkronisasi.
+Jangan mengganti nama header, nama tab, atau memindahkan kolom tanpa menguji pembacaan aplikasi.
 
 ### 5.2 Header tab Keuangan
 
@@ -273,20 +253,9 @@ src/lib/foto.js membaca daftar objek dengan bucket.list("foto"), membuat URL pub
 
 SUPABASE_SECRET_KEY digunakan hanya di kode server melalui src/lib/supabase-admin.js. Jangan menambahkan secret key ke variabel NEXT_PUBLIC_ atau mengimpornya ke komponen client.
 
-### 6.4 Masalah upload yang diketahui pada kode saat ini
+### 6.4 Hasil unggahan
 
-**Fitur upload belum dapat dianggap berfungsi atau terverifikasi.** Ada dua kesalahan nyata pada implementasi branch main yang diperiksa:
-
-1. src/app/profil/actions.js melakukan pemanggilan upload, tetapi tidak memeriksa atau menangani nilai error dan tidak mengembalikan true/false. Fungsi berakhir tanpa return, sehingga hasilnya undefined. Pemanggilan revalidatePath juga diimpor tetapi tidak dijalankan.
-2. src/app/profil/UnggahFoto.js memeriksa if (!berhasil), tetapi cabang tersebut justru menampilkan pesan berhasil dan melakukan reload. Karena Server Action saat ini mengembalikan undefined, kondisi tersebut selalu masuk ke cabang yang salah, bahkan jika Storage mengembalikan error.
-
-Konsekuensi:
-- Pesan "Berhasil mengunggah foto" bukan bukti bahwa file benar-benar tersimpan.
-- Kesalahan dari Storage tidak ditampilkan secara akurat di UI.
-- Halaman tidak memperoleh revalidasi melalui Server Action.
-- Status unggahan perlu diperbaiki pada kedua file sebelum fitur dinyatakan selesai.
-
-Alur yang benar setelah perbaikan harus memeriksa error dari Storage, mengembalikan boolean secara eksplisit, menjalankan revalidatePath untuk /profil dan /struktur setelah upload sukses, serta membuat komponen client memperlakukan true sebagai berhasil dan false sebagai gagal.
+`unggahFoto()` mengembalikan `true` bila berhasil dan `false` bila gagal. Kesalahan Storage dicatat dengan awalan `[FOTO]`. Setelah berhasil, `/profil` dan `/struktur` direvalidasi.
 
 ### 6.5 Keamanan dan batasan foto
 
@@ -296,33 +265,11 @@ Alur yang benar setelah perbaikan harus memeriksa error dari Storage, mengembali
 - Penyimpanan menggunakan NIM sebagai bagian nama path. Pastikan data NIM tidak kosong dan unik pada tab Anggota.
 - Foto Supabase digunakan oleh halaman Struktur publik. Saat ini halaman Struktur juga menampilkan NIM, program studi, semester, serta tautan Instagram. Tinjau kembali apakah semua informasi tersebut memang boleh dipublikasikan.
 
-## 7. Sinkronisasi akun anggota
+## 7. Pengelolaan akun
 
-Script scripts/sinkron-akun.mjs dijalankan dari root proyek:
-
-~~~bash
-node --env-file=.env.local scripts/sinkron-akun.mjs
-~~~
-
-Script membaca tab Anggota dan mensyaratkan header NIM, NAMA LENGKAP, DIVISI, dan TANGGAL LAHIR.
-
-Perilaku script:
-- Membentuk email Auth sintetis NIM@anggota.bicorner.id.
-- Menggunakan tanggal lahir dalam format DDMMYYYY sebagai kata sandi awal.
-- Mengisi app_metadata berisi NIM, divisi, nama, peran, dan wajib_ganti.
-- Peran metadata diset menjadi bph, koordinator, atau anggota.
-- Opsi --reset NIM mengatur ulang kata sandi anggota berdasarkan tanggal lahir dan menghapus catatan percobaan_login untuk NIM tersebut.
-- Akun dengan domain @anggota.bicorner.id yang tidak ditemukan pada daftar anggota akan dinonaktifkan dengan ban_duration yang sangat panjang.
-
-Contoh reset:
-
-~~~bash
-node --env-file=.env.local scripts/sinkron-akun.mjs --reset 452024611066
-~~~
-
-**Peringatan:** jangan menjalankan script pada data produksi yang belum lengkap. Jika spreadsheet sementara kosong, terpotong, atau hanya berisi sebagian anggota, akun lain dengan domain sintetis dapat dinonaktifkan. Lakukan backup dan pastikan daftar anggota lengkap sebelum menjalankannya.
-
-Script ini juga belum konsisten dengan mekanisme login berbasis kolom EMAIL dan PERAN yang dipakai src/lib/akses.js. Selesaikan ketidaksesuaian tersebut sebelum menjadikannya prosedur operasional rutin.
+- Anggota baru: tambahkan baris di tab Anggota, lalu anggota mendaftar sendiri lewat `/daftar`.
+- Peran: ubah kolom PERAN (`admin` atau `anggota`).
+- Anggota keluar: hapus barisnya agar akses hilang; akun di Supabase Authentication dapat dihapus manual.
 
 ## 8. Environment variables
 
@@ -391,7 +338,7 @@ Build yang berhasil tidak membuktikan integrasi Supabase Auth, Storage, dan Goog
 | 404 dari Google Sheets | GOOGLE_SHEET_ID atau nama tab salah |
 | Header tidak ditemukan | Ejaan dan nama header pada baris pertama |
 | [FOTO] fetch failed saat list Storage | URL project, SUPABASE_SECRET_KEY, koneksi ke Storage, dan nama bucket |
-| Upload foto tidak memberikan hasil | Periksa Server Action, return value, dan error Storage; UI saat ini memiliki kondisi berhasil/gagal yang terbalik |
+| Unggah foto gagal | Cari log `[FOTO]`; periksa bucket dan SUPABASE_SECRET_KEY |
 | Foto tersimpan tetapi tidak tampil | Pastikan objek berada di foto/NIM.jpg, bucket Public, dan list membaca folder foto |
 | Pengguna login tetapi role kosong | Bandingkan email claims dengan kolom EMAIL dan pastikan kolom PERAN benar |
 | Navbar lambat atau profil gagal dimuat | ambilSesi() mengambil data anggota dari Google Sheets; kegagalan Sheets dapat memperlambat atau menggagalkan proses tersebut |
@@ -425,10 +372,7 @@ Perubahan arsitektur yang perlu diingat:
 - Google OAuth dan callback aplikasi bukan lagi alur login yang digunakan. Login sekarang memakai email dan kata sandi.
 - Sumber data struktur dan keuangan sekarang dibaca dari satu spreadsheet melalui GOOGLE_SHEET_ID, dengan tab Anggota dan Keuangan.
 - Role aplikasi sekarang dibaca dari kolom PERAN pada tab Anggota.
-- Script sinkronisasi akun menghasilkan email sintetis berbasis NIM, tetapi route login dan ambilSesi menggunakan email yang cocok dengan kolom EMAIL. Ketidaksesuaian ini masih perlu diselesaikan.
-- Fitur Profil dan foto sudah masuk ke kode, tetapi Server Action upload foto masih memiliki masalah return value dan penanganan error seperti dijelaskan pada bagian 6.4.
-
-Snapshot branch main yang menjadi dasar panduan ini sebelum pembaruan dokumentasi: e98a69e5c738770ee78a9c3f6b7f4f5ad9eebc5e.
+- Unggah foto sudah diperbaiki dan sisa alur login NIM sudah dihapus (commit 1388cb4).
 
 ## 12. Keamanan, privasi, dan serah terima
 
@@ -436,7 +380,7 @@ Snapshot branch main yang menjadi dasar panduan ini sebelum pembaruan dokumentas
 - Perubahan role dilakukan melalui sumber role yang benar-benar digunakan aplikasi, yaitu kolom PERAN pada tab Anggota, sampai mekanisme autentikasi disatukan.
 - Berikan akses Editor Google Sheets hanya kepada pengelola yang memerlukan.
 - Rotasi kredensial jika secret terpapar atau akses pengurus lama dicabut.
-- Backup spreadsheet sebelum perubahan header, penghapusan anggota, atau sinkronisasi massal.
+- Backup spreadsheet sebelum perubahan header, atau penghapusan anggota.
 - Tinjau informasi yang terlihat publik pada halaman Struktur, terutama NIM dan data akademik.
 - Jangan menghapus bucket, objek Storage, akun Auth, tabel, atau konfigurasi produksi tanpa pemeriksaan dampak.
 
