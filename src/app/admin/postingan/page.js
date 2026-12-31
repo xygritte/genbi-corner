@@ -24,7 +24,7 @@ export default async function Antrean() {
       <ul className="mt-6 grid gap-6">
         {daftar.map((p) => (
           <KartuPostingan key={p.id} p={p}>
-            <Link href={`/postingan/${p.id}`} className="font-bold underline">Lihat lengkap</Link>
+            {p.jenis !== "dokumentasi" && <Link href={`/postingan/${p.id}`} className="font-bold underline">Lihat lengkap</Link>}
             <form action={putuskan} className="flex flex-wrap gap-2">
               <input type="hidden" name="id" value={p.id} />
               <input type="hidden" name="diubah" value={p.diubah} />

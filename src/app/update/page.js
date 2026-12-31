@@ -19,6 +19,7 @@ export default async function Update({ searchParams }) {
     ...postingan.map((p) => ({
       jenis: p.jenis, waktu: p.diubah, href: `/postingan/${p.id}`, judul: p.judul,
       info: `${p.jenis[0].toUpperCase()}${p.jenis.slice(1)} · ${p.nama} · ${tanggalId(p.diubah)}`,
+      pop: p.jenis === "dokumentasi" ? { foto: p.foto.map(urlGambar), caption: p.isi } : null,
       ringkasan: p.jenis === "artikel" ? p.isi : "", gambar: p.foto[0] ? urlGambar(p.foto[0]) : p.gambar,
     })),
   ]
