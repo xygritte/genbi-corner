@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import IsiTeks from "@/components/IsiTeks";
 import { ambilSesi } from "@/lib/akses";
 import { cariKegiatan, tanggalId, urlFoto } from "@/lib/kegiatan";
 
@@ -20,7 +21,7 @@ export default async function Detail({ params }) {
           <Image src={urlFoto(k.sampul)} alt={k.judul} fill unoptimized className="object-cover" />
         </div>
       )}
-      <p className="mt-8 whitespace-pre-line break-words text-lg leading-relaxed">{k.isi || k.ringkasan}</p>
+      <div className="mt-8 text-lg"><IsiTeks teks={k.isi || k.ringkasan} /></div>
       <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {k.foto.map((f) => (
           <li key={f} className="relative aspect-square border-2 border-foreground">

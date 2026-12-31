@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import EditorTeks from "@/components/EditorTeks";
 import { kecilkan } from "@/lib/kecilkan";
 import { simpan } from "./actions";
 
@@ -45,7 +46,7 @@ export default function FormKegiatan({ k }) {
       <label>Judul<input name="judul" required defaultValue={k?.judul} className={kolom} /></label>
       <label>Tanggal<input name="tanggal" type="date" required defaultValue={k?.tanggal} className={kolom} /></label>
       <label>Ringkasan<textarea name="ringkasan" rows={2} maxLength={200} defaultValue={k?.ringkasan} className={kolom} /></label>
-      <label>Detail<textarea name="isi" rows={8} defaultValue={k?.isi} className={kolom} /></label>
+      <EditorTeks name="isi" label="Detail" defaultValue={k?.isi} />
       <label>Sampul<input name="sampul" type="file" accept="image/*" className={kolom} /></label>
       <label>Dokumentasi<input name="foto" type="file" accept="image/*" multiple className={kolom} /></label>
       {k?.foto.map((f, i) => (
