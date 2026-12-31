@@ -7,7 +7,8 @@ import { ambilKegiatan, tanggalId, urlFoto } from "@/lib/kegiatan";
 const TAB = ["semua", "kegiatan", "prestasi", "artikel", "dokumentasi"];
 
 export default async function Update({ searchParams }) {
-  const { tab = "semua" } = await searchParams;
+  const { tab = "semua", n } = await searchParams;
+  const batas = Math.max(13, Number(n) || 13); // muat bertahap agar halaman tetap ringan
   const [{ role }, kegiatan, postingan] = await Promise.all([ambilSesi(), ambilKegiatan(), ambilPostingan({ status: "disetujui" })]);
   const antre = role === "admin" ? (await ambilPostingan({ status: "menunggu" })).length : 0;
 
@@ -39,7 +40,8 @@ export default async function Update({ searchParams }) {
             className={`shrink-0 px-4 py-3 font-judul text-sm font-bold uppercase sm:px-8 sm:text-base ${t === tab ? "bg-foreground text-white" : ""}`}>{t}</Link>
         ))}
       </nav>
-      <Sorotan daftar={daftar} />
+      <Sorotan daftar={daftar.slice(0, batas)} />
+      {daftar.length > batas && <Link href={`/update?tab=${tab}&n=${batas + 12}`} scroll={false} className="tombol mt-8">Muat lainnya</Link>}
       {!daftar.length && <p className="panel mt-6 p-6">Belum ada {tab === "semua" ? "update" : tab}.</p>}
     </main>
   );

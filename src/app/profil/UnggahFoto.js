@@ -3,56 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { unggahFoto } from "./actions";
-
-// Memotong foto menjadi rasio 4:5 dan mengubahnya menjadi JPEG 600 × 750.
-async function kecilkan(file) {
-  const img = await createImageBitmap(file);
-
-  try {
-    const lebar = Math.min(img.width, img.height * 0.8);
-    const tinggi = lebar * 1.25;
-
-    const kanvas = Object.assign(document.createElement("canvas"), {
-      width: 600,
-      height: 750,
-    });
-
-    const konteks = kanvas.getContext("2d");
-
-    if (!konteks) {
-      throw new Error("Canvas tidak dapat digunakan.");
-    }
-
-    konteks.drawImage(
-      img,
-      (img.width - lebar) / 2,
-      (img.height - tinggi) / 2,
-      lebar,
-      tinggi,
-      0,
-      0,
-      600,
-      750
-    );
-
-    return await new Promise((resolve, reject) => {
-      kanvas.toBlob(
-        (hasil) => {
-          if (!hasil) {
-            reject(new Error("Gagal mengubah gambar menjadi JPEG."));
-            return;
-          }
-
-          resolve(hasil);
-        },
-        "image/jpeg",
-        0.85
-      );
-    });
-  } finally {
-    img.close();
-  }
-}
+import { kecilkan } from "@/lib/kecilkan";
 
 export default function UnggahFoto() {
   const [status, setStatus] = useState("");
@@ -72,10 +23,10 @@ export default function UnggahFoto() {
       // Tahap 1: Memproses foto.
       setStatus("Memproses foto...");
 
-      const foto = await kecilkan(file);
+      const foto = await kecilkan(file, 750, { rasio: 0.8, batas: 150_000 });
 
       // Batas ukuran mengikuti validasi pada server.
-      if (foto.size > 900_000) {
+      if (foto.size > 150_000) {
         setStatus("Ukuran foto terlalu besar. Silakan gunakan foto lain.");
         return;
       }

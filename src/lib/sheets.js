@@ -31,22 +31,32 @@ async function baca(range, spreadsheetId) {
 
   const { data } = await client.request({
     url: `https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${rangePath}?valueRenderOption=UNFORMATTED_VALUE`,
+    timeout: 8000,
   });
 
   return data.values ?? [];
 }
 
 // Data anggota di-cache 60 detik per instance agar kuota Sheets tidak cepat habis
-let simpanan, waktu = 0;
+let simpanan, waktu = 0, proses;
 function bacaAnggota() {
-  if (Date.now() - waktu > 60_000) {
-    waktu = Date.now();
-    simpanan = baca("Anggota!A1:Z998").catch((e) => {
-      waktu = 0;
-      throw e;
+  if (simpanan && Date.now() - waktu < 60_000) return simpanan;
+  proses ||= baca("Anggota!A1:Z998")
+    .then((data) => {
+      simpanan = data;
+      waktu = Date.now();
+      return data;
+    })
+    .catch((e) => {
+      // Saat Sheets lambat atau gagal, pakai data lama paling lama 10 menit
+      if (!simpanan || Date.now() - waktu > 600_000) throw e;
+      console.error("[SHEETS]", e.message);
+      return simpanan;
+    })
+    .finally(() => {
+      proses = null;
     });
-  }
-  return simpanan;
+  return proses;
 }
 
 function angka(v) {

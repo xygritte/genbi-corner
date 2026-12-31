@@ -41,10 +41,11 @@ export async function simpanPostingan(form) {
     if (files.length) {
       foto = [];
       for (const f of files) {
+        if (f.size > 300_000) throw new Error("Gambar terlalu besar");
         const data = Buffer.from(await f.arrayBuffer());
         if (data[0] !== 0xff || data[1] !== 0xd8) throw new Error("Bukan JPEG");
         const path = `${saya.id}/${crypto.randomUUID()}.jpg`;
-        const { error } = await bucket().upload(path, data, { contentType: "image/jpeg" });
+        const { error } = await bucket().upload(path, data, { contentType: "image/jpeg", cacheControl: "31536000" });
         if (error) throw error;
         foto.push(path);
         baru.push(path);

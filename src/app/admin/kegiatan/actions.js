@@ -10,10 +10,11 @@ async function wajibAdmin() {
 }
 
 async function unggah(slug, file) {
+  if (file.size > 300_000) throw new Error("Gambar terlalu besar");
   const isi = Buffer.from(await file.arrayBuffer());
   if (isi[0] !== 0xff || isi[1] !== 0xd8) throw new Error("Bukan JPEG");
   const path = `${slug}/${crypto.randomUUID()}.jpg`;
-  const { error } = await admin().storage.from("kegiatan").upload(path, isi, { contentType: "image/jpeg" });
+  const { error } = await admin().storage.from("kegiatan").upload(path, isi, { contentType: "image/jpeg", cacheControl: "31536000" });
   if (error) throw error;
   return path;
 }
