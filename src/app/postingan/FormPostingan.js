@@ -6,7 +6,7 @@ import { simpanPostingan } from "./actions";
 
 const kolom = "mt-1 w-full border-2 border-foreground/40 bg-white px-3 py-2";
 
-export default function FormPostingan({ p, admin, nama }) {
+export default function FormPostingan({ p, admin, nama, teks, kelas = "tombol" }) {
   const dialog = useRef(null);
   const [jenis, setJenis] = useState(p?.jenis ?? "artikel");
   const [bentuk, setBentuk] = useState(p?.jenis === "dokumentasi" && p.url ? "video" : "gambar");
@@ -37,7 +37,7 @@ export default function FormPostingan({ p, admin, nama }) {
 
   return (
     <>
-      <button type="button" className="tombol" onClick={() => dialog.current.showModal()}>{p ? "Edit" : "Buat postingan"}</button>
+      <button type="button" aria-label={p ? "Edit" : "Buat postingan"} className={kelas} onClick={() => dialog.current.showModal()}>{teks ?? (p ? "Edit" : "Buat postingan")}</button>
       <dialog ref={dialog} className="m-auto max-h-[90dvh] w-[min(36rem,94vw)] border-2 border-foreground bg-background p-5 text-foreground backdrop:bg-foreground/70">
         <form key={versi} onSubmit={kirim} className="flex flex-col gap-4">
           <input type="hidden" name="id" value={p?.id ?? ""} />
