@@ -9,7 +9,7 @@ export default function KartuPostingan({ p, children }) {
 
   const dok = p.jenis === "dokumentasi";
   const Atas = dok ? PopGambar : "div";
-  const pop = dok ? { foto: p.foto.map(urlGambar), caption: p.isi, info: p.nama } : {};
+  const pop = dok ? { foto: p.foto.map(urlGambar), video: p.url, caption: p.isi, info: p.nama } : {};
 
   return (
     <li className={`panel flex flex-col gap-3 border-l-8 p-4 ${p.jenis === "artikel" ? "border-l-biru" : "border-l-marun"}`}>
@@ -20,7 +20,7 @@ export default function KartuPostingan({ p, children }) {
           </div>
         )}
         <div className="min-w-0">
-          <p className="text-sm font-bold uppercase text-merah">{p.jenis}</p>
+          <p className="text-sm font-bold uppercase text-merah">{p.jenis}{dok && p.url && " · ▶ video"}</p>
           {dok ? judul : p.jenis === "artikel"
             ? <a href={p.url} target="_blank" rel="noopener noreferrer" className="hover:underline">{judul}</a>
             : <Link href={`/postingan/${p.id}`} className="hover:underline">{judul}</Link>}

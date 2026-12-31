@@ -4,6 +4,7 @@ import { ambilSesi } from "@/lib/akses";
 import { ambilPostingan } from "@/lib/postingan";
 import { ambilPreview, linkKompasiana } from "@/lib/preview";
 import { admin } from "@/lib/supabase-admin";
+import { bacaVideo, lengkapiTautan } from "@/lib/video";
 import { perluPersetujuan } from "@/lib/pengaturan";
 
 const segarkan = () => revalidatePath("/", "layout");
@@ -27,15 +28,23 @@ export async function simpanPostingan(form) {
     isi ||= p?.ringkasan ?? "";
     gambar = p?.gambar ?? (url === lama?.url ? lama.gambar : null);
   }
+  const video = jenis === "dokumentasi" && teks("bentuk") === "video";
+  if (video) {
+    url = await lengkapiTautan(teks("url"));
+    const v = bacaVideo(url);
+    if (!v) return { gagal: "Gunakan tautan video YouTube, Instagram, atau TikTok." };
+    gambar = v.sampul ?? null;
+  }
   if (jenis === "dokumentasi") {
     if (!isi) return { gagal: "Caption wajib diisi." };
-    if (!lama?.foto.length && !form.getAll("foto").some((f) => f.size)) return { gagal: "Tambahkan minimal satu gambar." };
+    if (!video && !(lama && !lama.url && lama.foto.length) && !form.getAll("foto").some((f) => f.size)) return { gagal: "Tambahkan minimal satu gambar." };
     judul = isi.replace(/\s+/g, " ").slice(0, 80);
   }
   if (!judul) return { gagal: "Judul belum terisi. Isi secara manual." };
 
-  const files = form.getAll("foto").filter((f) => f.size).slice(0, 6);
-  let foto = lama?.foto ?? [];
+  const files = form.getAll("foto").filter((f) => f.size).slice(0, video ? 1 : 6);
+  // Saat berganti antara gambar dan video, foto lama tidak dipakai lagi
+  let foto = lama && jenis === "dokumentasi" && Boolean(lama.url) !== video ? [] : lama?.foto ?? [];
   const baru = [];
   try {
     if (files.length) {
@@ -59,7 +68,8 @@ export async function simpanPostingan(form) {
     const { error } = await (lama ? tabel.update(data).eq("id", lama.id) : tabel.insert(data));
     if (error) throw error;
     baru.length = 0;
-    if (files.length && lama?.foto.length) await bucket().remove(lama.foto);
+    const buang = lama?.foto.filter((f) => !foto.includes(f)) ?? [];
+    if (buang.length) await bucket().remove(buang);
   } catch (e) {
     console.error("[POSTINGAN]", e.message);
     if (baru.length) await bucket().remove(baru);

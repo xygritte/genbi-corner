@@ -9,6 +9,8 @@ const kolom = "mt-1 w-full border-2 border-foreground/40 bg-white px-3 py-2";
 export default function FormPostingan({ p, admin, nama }) {
   const dialog = useRef(null);
   const [jenis, setJenis] = useState(p?.jenis ?? "artikel");
+  const [bentuk, setBentuk] = useState(p?.jenis === "dokumentasi" && p.url ? "video" : "gambar");
+  const video = jenis === "dokumentasi" && bentuk === "video";
   const [proses, setProses] = useState(false);
   const [pesan, setPesan] = useState("");
   const [versi, setVersi] = useState(0);
@@ -54,6 +56,15 @@ export default function FormPostingan({ p, admin, nama }) {
               <option value="dokumentasi">Dokumentasi</option>
             </select>
           </label>
+          {jenis === "dokumentasi" && (
+            <label>Bentuk
+              <select name="bentuk" value={bentuk} onChange={(e) => setBentuk(e.target.value)} className={kolom}>
+                <option value="gambar">Gambar</option>
+                <option value="video">Video (YouTube, Instagram, TikTok)</option>
+              </select>
+            </label>
+          )}
+          {video && <label>Link video<input name="url" type="url" required defaultValue={p?.url ?? ""} className={kolom} /></label>}
           {jenis === "artikel" && <label>Link artikel<input name="url" type="url" required defaultValue={p?.url ?? ""} className={kolom} /></label>}
           {jenis !== "dokumentasi" && <label>{jenis === "artikel" ? "Judul (kosongkan agar diambil otomatis)" : "Judul"}
             <input name="judul" required={jenis === "prestasi"} maxLength={150} defaultValue={p?.judul} className={kolom} />
@@ -63,8 +74,8 @@ export default function FormPostingan({ p, admin, nama }) {
             : jenis === "prestasi"
             ? <EditorTeks name="isi" label="Detail" defaultValue={p?.isi} />
             : <label>Ringkasan<textarea name="isi" rows={3} maxLength={200} defaultValue={p?.isi} className={kolom} /></label>}
-          <label>{jenis === "artikel" ? "Thumbnail" : "Gambar (maksimal 6)"}
-            <input name="foto" type="file" accept="image/*" multiple={jenis !== "artikel"} required={jenis === "dokumentasi" && !p?.foto.length} className={kolom} />
+          <label>{jenis === "artikel" ? "Thumbnail" : video ? "Sampul (opsional)" : "Gambar (maksimal 6)"}
+            <input key={video ? "v" : "g"} name="foto" type="file" accept="image/*" multiple={jenis !== "artikel" && !video} required={jenis === "dokumentasi" && !video && !(p && !p.url && p.foto.length)} className={kolom} />
           </label>
           {pesan && <p role="alert" className="bg-merah/10 p-3">{pesan}</p>}
           <button disabled={proses} className="tombol disabled:opacity-60">{proses ? "Menyimpan…" : "Kirim"}</button>
