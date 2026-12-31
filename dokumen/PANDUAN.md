@@ -1,6 +1,6 @@
 # Panduan Pengerjaan Web BI Corner UNIDA Gontor
 
-Dokumen ini menjadi acuan teknis untuk pengembangan, konfigurasi, pengujian, dan serah terima BI Corner. Isinya mengikuti kode pada branch main yang diperiksa pada 31 Desember 2026 (commit 4070f5d). 
+Dokumen ini menjadi acuan teknis untuk pengembangan, konfigurasi, pengujian, dan serah terima BI Corner. Isinya mengikuti kode pada branch main yang diperiksa pada 31 Desember 2026 (commit 3a5ce40). 
 
 ## 1. Gambaran aplikasi
 
@@ -15,6 +15,12 @@ BI Corner adalah aplikasi web organisasi dengan fungsi berikut:
 - Foto profil disimpan di Supabase Storage dan dipakai kembali pada halaman Struktur.
 
 Tidak ada halaman administrasi data anggota khusus di dalam aplikasi. Data anggota dan keuangan dibaca dari Google Sheets. Role aplikasi saat ini ditentukan dengan mencocokkan email sesi Supabase dengan kolom EMAIL dan PERAN pada tab Anggota.
+
+Tambahan versi 2:
+
+- Halaman Update berisi kegiatan komisariat (publik), dengan halaman detail per kegiatan.
+- Admin membuat, mengedit, dan menghapus kegiatan dari web.
+- Tampilan responsif dengan warna brand.
 
 ## 2. Teknologi dan struktur direktori
 
@@ -53,6 +59,21 @@ Lokasi file penting:
 | src/lib/organisasi.js | Pemetaan divisi, kelompok, dan urutan jabatan |
 | src/proxy.js | Penyegaran sesi Supabase pada request |
 
+Tambahan versi 2:
+
+| Lokasi | Fungsi |
+|---|---|
+| src/app/update/page.js | Daftar kegiatan; yang terbaru sebagai highlight |
+| src/app/update/kegiatan/[slug]/page.js | Detail dan dokumentasi kegiatan |
+| src/app/admin/kegiatan/ | Form dan Server Action kelola kegiatan |
+| src/app/struktur/KartuAnggota.js | Kartu anggota dan dialog detail di HP |
+| src/components/EditorTeks.js, IsiTeks.js | Editor dan penampil teks berformat |
+| src/lib/kegiatan.js | Baca data kegiatan |
+| src/lib/kecilkan.js | Perkecil foto di browser |
+| supabase/kegiatan.sql | Tabel dan bucket kegiatan |
+
+Paket tambahan: react-markdown 10.1.0 dan remark-breaks 4.0.0.
+
 ## 3. Route dan hak akses
 
 | Route | Pengunjung | Anggota terdaftar |
@@ -68,6 +89,14 @@ Lokasi file penting:
 Pada Navbar, tautan Keuangan dan Profil ditampilkan ketika nilai role dari ambilSesi() tersedia. Tombol Edit di Google Sheets pada halaman Keuangan hanya ditampilkan ketika nilai role sama dengan admin.
 
 Pemeriksaan akses dilakukan di server. Menyembunyikan tautan pada Navbar bukan satu-satunya pengamanan halaman.
+
+| Route | Pengunjung | Anggota | Admin |
+|---|---|---|---|
+| /update | Baca | Baca | Baca, tombol Buat kegiatan |
+| /update/kegiatan/[slug] | Baca | Baca | Baca, tombol Edit |
+| /admin/kegiatan | Dialihkan ke login | Dialihkan ke login | Bisa |
+
+Setiap Server Action admin wajib memeriksa role di server.
 
 ### 3.1 Cara kerja sesi dan role saat ini
 
@@ -265,6 +294,37 @@ SUPABASE_SECRET_KEY digunakan hanya di kode server melalui src/lib/supabase-admi
 - Penyimpanan menggunakan NIM sebagai bagian nama path. Pastikan data NIM tidak kosong dan unik pada tab Anggota.
 - Foto Supabase digunakan oleh halaman Struktur publik. Saat ini halaman Struktur juga menampilkan NIM, program studi, semester, serta tautan Instagram. Tinjau kembali apakah semua informasi tersebut memang boleh dipublikasikan.
 
+### 6.6 Kegiatan komisariat
+
+- Data di tabel Supabase `kegiatan` (slug, judul, tanggal, ringkasan, isi, sampul, foto). RLS aktif tanpa policy; akses hanya dari server.
+- Foto di bucket publik `kegiatan`, path `slug/uuid.jpg`. Jangan unggah foto yang tidak boleh publik.
+- Foto diperkecil ke sisi terpanjang 1200 px. Total per simpan maksimal 3,5 MB; batas Server Action 4 MB di next.config.mjs.
+- Kolom isi memakai Markdown (tebal, miring, subjudul, poin, nomor, kutipan, tautan). HTML mentah dan gambar di dalam teks tidak ditampilkan.
+- Slug dibuat sekali; mengganti judul tidak mengubah alamat halaman.
+
+### 6.7 Desain
+
+| Token | Nilai |
+|---|---|
+| foreground | #003049 |
+| background | #fdf0d5 |
+| biru | #669bbc (tidak untuk teks kecil) |
+| merah | #c1121f |
+| marun | #780000 |
+
+- Paragraf Quicksand, judul Montserrat (pengganti Mont).
+- HP: menu di bar bawah, struktur 3 kolom (ketuk untuk detail), profil satu kolom.
+- Layar lebar: kolom struktur bertambah mengikuti lebar layar.
+- Beranda hanya berisi judul, tanpa tombol.
+- Hindari teks penjelas kecil yang tidak perlu.
+
+### 6.8 Rencana berikutnya (belum dibuat)
+
+1. Postingan artikel Kompasiana dan prestasi oleh anggota. Harus disetujui admin; anggota hanya mengedit miliknya; edit mengembalikan status ke Menunggu. Disimpan di Supabase.
+2. Preview artikel: hanya https kompasiana.com (termasuk setelah redirect), diambil sekali saat diposting, dengan isian manual bila gagal.
+3. Tab Artikel dan Prestasi di profil.
+4. Konten beranda dari kegiatan, artikel, dan prestasi.
+
 ## 7. Pengelolaan akun
 
 - Anggota baru: tambahkan baris di tab Anggota, lalu anggota mendaftar sendiri lewat `/daftar`.
@@ -291,6 +351,8 @@ GOOGLE_PRIVATE_KEY dapat disimpan dengan newline asli atau karakter \n; kode men
 Jangan commit file .env.local, file kredensial JSON, private key, token, atau secret key ke GitHub. NEXT_PUBLIC_ hanya digunakan untuk nilai yang memang boleh dikirim ke browser. SUPABASE_SECRET_KEY harus tetap berada di server.
 
 ## 9. Pengembangan dan deployment
+
+Proyek Supabase baru: jalankan supabase/kegiatan.sql di SQL Editor dan buat bucket publik `foto`.
 
 Dari root repository:
 
@@ -373,6 +435,14 @@ Perubahan arsitektur yang perlu diingat:
 - Sumber data struktur dan keuangan sekarang dibaca dari satu spreadsheet melalui GOOGLE_SHEET_ID, dengan tab Anggota dan Keuangan.
 - Role aplikasi sekarang dibaca dari kolom PERAN pada tab Anggota.
 - Unggah foto sudah diperbaiki dan sisa alur login NIM sudah dihapus (commit 1388cb4).
+
+Perubahan versi 2:
+
+| Commit | Ringkasan |
+|---|---|
+| ae2f03c, 38256ba | Tampilan responsif, warna brand, perbaikan layout |
+| 25f6806 | Halaman Update dan kegiatan |
+| 3a5ce40 | Format teks detail kegiatan |
 
 ## 12. Keamanan, privasi, dan serah terima
 
