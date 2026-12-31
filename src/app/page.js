@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import KartuPostingan from "@/components/KartuPostingan";
-import { ambilKegiatan, tanggalId, urlFoto } from "@/lib/kegiatan";
+import { ambilKegiatan, gambarSampul, tanggalId } from "@/lib/kegiatan";
 import { ambilPostingan } from "@/lib/postingan";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ export default async function Home() {
             <Link href={`/update/kegiatan/${k.slug}`}
               className="relative ml-14 flex flex-col border-2 border-white/80 bg-white text-foreground shadow-2xl md:col-span-6 md:col-start-7 md:row-start-1 md:ml-0 md:flex-col-reverse md:self-start">
               <div className="relative aspect-video bg-biru">
-                {k.sampul && <Image src={urlFoto(k.sampul)} alt="" fill unoptimized priority className="object-cover" />}
+                {gambarSampul(k) && <Image src={gambarSampul(k)} alt="" fill unoptimized priority className="object-cover" />}
               </div>
               <div className="border-t-8 border-merah p-4 pb-10 md:border-b-8 md:border-t-0 md:p-5">
                 <p className="text-sm font-bold uppercase text-merah">Kegiatan terbaru · {tanggalId(k.tanggal)}</p>

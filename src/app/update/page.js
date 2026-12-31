@@ -2,7 +2,7 @@ import Link from "next/link";
 import Sorotan from "@/components/Sorotan";
 import { ambilPostingan, urlGambar } from "@/lib/postingan";
 import { ambilSesi } from "@/lib/akses";
-import { ambilKegiatan, tanggalId, urlFoto } from "@/lib/kegiatan";
+import { adalahVideo, ambilKegiatan, gambarSampul, tanggalId } from "@/lib/kegiatan";
 
 const TAB = ["semua", "kegiatan", "prestasi", "artikel", "dokumentasi"];
 
@@ -15,7 +15,7 @@ export default async function Update({ searchParams }) {
   const daftar = [
     ...kegiatan.map((k) => ({
       jenis: "kegiatan", waktu: k.tanggal, href: `/update/kegiatan/${k.slug}`, judul: k.judul,
-      info: `Kegiatan · ${tanggalId(k.tanggal)}`, ringkasan: k.ringkasan, gambar: k.sampul && urlFoto(k.sampul),
+      info: `Kegiatan · ${tanggalId(k.tanggal)}${adalahVideo(k.sampul) ? " · ▶ Video" : ""}`, ringkasan: k.ringkasan, gambar: gambarSampul(k),
     })),
     ...postingan.map((p) => ({
       jenis: p.jenis, waktu: p.diubah, href: `/postingan/${p.id}`, judul: p.judul,

@@ -47,9 +47,15 @@ export default function FormKegiatan({ k }) {
       <label>Tanggal<input name="tanggal" type="date" required defaultValue={k?.tanggal} className={kolom} /></label>
       <label>Ringkasan<textarea name="ringkasan" rows={2} maxLength={200} defaultValue={k?.ringkasan} className={kolom} /></label>
       <EditorTeks name="isi" label="Detail" defaultValue={k?.isi} />
-      <label>Sampul<input name="sampul" type="file" accept="image/*" className={kolom} /></label>
+      <label>Video sampul (opsional)
+        <input name="videoSampul" type="url" defaultValue={k?.sampul?.startsWith("https://") ? k.sampul : ""} className={kolom} />
+      </label>
+      <label>Gambar sampul (dipakai bila video sampul kosong)<input name="sampul" type="file" accept="image/*" className={kolom} /></label>
       <label>Dokumentasi<input name="foto" type="file" accept="image/*" multiple className={kolom} /></label>
-      {k?.foto.map((f, i) => (
+      <label>Video dokumentasi (satu tautan per baris, maksimal 6)
+        <textarea name="videos" rows={3} defaultValue={k?.foto.filter((f) => f.startsWith("https://")).join("\n")} className={kolom} />
+      </label>
+      {k?.foto.filter((f) => !f.startsWith("https://")).map((f, i) => (
         <label key={f} className="flex items-center gap-2"><input type="checkbox" name="buang" value={f} />Hapus foto {i + 1}</label>
       ))}
       {pesan && <p role="alert" className="bg-merah/10 p-3">{pesan}</p>}
