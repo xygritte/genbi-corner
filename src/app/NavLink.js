@@ -6,7 +6,7 @@ export default function NavLink({ href, children }) {
   const aktif = usePathname() === href;
   return (
     <Link href={href} aria-current={aktif ? "page" : undefined}
-      className={`border-b-2 py-2 font-medium ${aktif ? "border-merah" : "border-transparent hover:border-foreground/30"}`}>
+      className={`flex min-h-16 flex-1 items-center justify-center border-t-4 text-sm font-bold md:min-h-0 md:flex-none md:border-b-4 md:border-t-0 md:py-2 md:text-base ${aktif ? "border-merah text-merah" : "border-transparent"}`}>
       {children}
     </Link>
   );

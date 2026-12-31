@@ -1,16 +1,20 @@
 @import "tailwindcss";
 
-:root { --background:#eef2f4; --foreground:#002f48; --merah:#c11320; color-scheme:light; }
+:root { --background:#fdf0d5; --foreground:#003049; --merah:#c1121f; --marun:#780000; --biru:#669bbc; color-scheme:light; }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-merah: var(--merah);
+  --color-marun: var(--marun);
+  --color-biru: var(--biru);
+  --font-judul: var(--huruf-judul), sans-serif;
 }
 
 @layer base {
   body { background: var(--background); color: var(--foreground); }
-  h1, h2 { text-transform: uppercase; letter-spacing: -0.01em; }
+  h1, h2, h3 { font-family: var(--huruf-judul), sans-serif; text-transform: uppercase; }
+  h1 { overflow-wrap: anywhere; }
   button { cursor: pointer; }
   input, select { background: white; }
   :focus-visible { outline: 3px solid var(--merah); outline-offset: 3px; }
@@ -18,8 +22,9 @@
 
 @layer components {
   .wadah { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
-  .panel { @apply border-2 border-foreground bg-white; box-shadow: 8px 8px 0 var(--foreground); }
-  .tombol { @apply inline-flex min-h-12 items-center justify-center bg-foreground px-6 font-bold uppercase text-white hover:bg-merah; }
+  .panel { @apply border-2 border-foreground bg-white; box-shadow: 4px 4px 0 var(--foreground); }
+  @media (min-width: 640px) { .panel { box-shadow: 8px 8px 0 var(--foreground); } }
+  .tombol { @apply inline-flex min-h-12 items-center justify-center bg-foreground px-6 font-judul font-bold uppercase text-white hover:bg-merah active:bg-marun; }
   .pita { @apply mb-3 block h-10 w-4 bg-merah; clip-path: polygon(0 0,100% 0,100% 100%,50% 75%,0 100%); }
-  .judul-blok { @apply inline-block bg-foreground py-2 pl-4 pr-10 text-xl font-bold text-white; clip-path: polygon(0 0,100% 0,calc(100% - 20px) 100%,0 100%); }
+  .judul-blok { @apply inline-block bg-foreground py-2 pl-4 pr-10 text-base font-bold text-white sm:text-xl; clip-path: polygon(0 0,100% 0,calc(100% - 20px) 100%,0 100%); }
 }
