@@ -19,11 +19,11 @@ export default async function Home() {
   return (
     <>
       <main className="relative flex min-h-[calc(100dvh-10rem)] items-end overflow-hidden bg-foreground text-white md:min-h-[40rem]">
-        <span className="pita absolute right-6 top-0 h-[38%] w-12 md:right-[12%] md:h-96 md:w-24" />
+        <span className="pita absolute left-6 top-0 h-[38%] w-12 md:left-[12%] md:h-96 md:w-24" />
         <div className="wadah flex w-full flex-col py-10 md:grid md:grid-cols-12 md:py-16">
           {k && (
             <Link href={`/update/kegiatan/${k.slug}`}
-              className="relative mr-14 flex flex-col border-2 border-white/80 bg-white text-foreground shadow-2xl md:col-span-6 md:col-start-7 md:row-start-1 md:mr-0 md:flex-col-reverse md:self-start">
+              className="relative ml-14 flex flex-col border-2 border-white/80 bg-white text-foreground shadow-2xl md:col-span-6 md:col-start-7 md:row-start-1 md:ml-0 md:flex-col-reverse md:self-start">
               <div className="relative aspect-video bg-biru">
                 {k.sampul && <Image src={urlFoto(k.sampul)} alt="" fill unoptimized priority className="object-cover" />}
               </div>
@@ -38,6 +38,11 @@ export default async function Home() {
             <h1 className="text-[clamp(3.25rem,17vw,10rem)] font-extrabold leading-[0.9] md:text-[clamp(4rem,10vw,10rem)]">BI<br />Corner</h1>
             <p className="mt-4 max-w-[16rem] text-lg leading-snug sm:max-w-none sm:text-2xl">Universitas Darussalam Gontor</p>
           </div>
+          {k && (
+            <Link href="/update?tab=kegiatan" className="tombol mt-6 self-start md:col-span-6 md:col-start-7 md:row-start-2 md:mt-4 md:justify-self-end">
+              Lihat kegiatan lainnya
+            </Link>
+          )}
         </div>
       </main>
       {postingan.length > 0 && (
