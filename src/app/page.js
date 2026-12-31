@@ -19,7 +19,7 @@ export default async function Home() {
   return (
     <>
       <main className="relative flex min-h-[calc(100dvh-10rem)] items-end overflow-hidden bg-foreground text-white md:min-h-[40rem]">
-        <span className="pita absolute left-6 top-0 h-[38%] w-12 md:left-[12%] md:h-96 md:w-24" />
+        <span className="pita absolute left-6 top-0 h-[38%] w-12 md:left-[12%] md:h-60 md:w-24" />
         <div className="wadah flex w-full flex-col py-10 md:grid md:grid-cols-12 md:py-16">
           {k && (
             <Link href={`/update/kegiatan/${k.slug}`}
