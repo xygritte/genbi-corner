@@ -1,3 +1,4 @@
+import { ambilSesi } from "@/lib/akses";
 import { ambilStruktur } from "@/lib/sheets";
 import { ambilFoto } from "@/lib/foto";
 import { KELOMPOK, URUTAN } from "@/lib/organisasi";
@@ -6,7 +7,7 @@ import KartuAnggota from "./KartuAnggota";
 const posisi = (j) => (URUTAN.indexOf(j) < 0 ? URUTAN.length : URUTAN.indexOf(j));
 
 export default async function Struktur() {
-  const [data, foto] = await Promise.all([ambilStruktur(), ambilFoto()]);
+  const [data, foto, { role }] = await Promise.all([ambilStruktur(), ambilFoto(), ambilSesi()]);
 
   return (
     <main className="w-full px-3 py-8 sm:px-8 sm:py-12">
@@ -19,7 +20,7 @@ export default async function Struktur() {
             <h2 className="judul-blok">{kelompok === "BPH" ? "Badan Pengurus Harian" : kelompok}</h2>
             {/* HP: 3 kolom. Layar lebih besar: kolom bertambah mengikuti lebar */}
             <ul className="mt-4 grid grid-cols-3 gap-2.5 sm:mt-6 sm:grid-cols-[repeat(auto-fill,minmax(270px,1fr))] sm:gap-7">
-              {orang.map((a, i) => <KartuAnggota key={a.nim || i} a={a} foto={foto.get(a.nim) || a.foto_url} />)}
+              {orang.map((a, i) => <KartuAnggota key={i} a={role ? a : { ...a, nim: "", prodi: "", semester: "" }} foto={foto.get(a.nim) || a.foto_url} />)}
             </ul>
           </section>
         );

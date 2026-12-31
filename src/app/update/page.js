@@ -16,6 +16,7 @@ function Sampul({ k }) {
 export default async function Update({ searchParams }) {
   const { tab = "kegiatan" } = await searchParams;
   const [{ role }, kegiatan, postingan] = await Promise.all([ambilSesi(), ambilKegiatan(), ambilPostingan({ status: "disetujui" })]);
+  const antre = role === "admin" ? (await ambilPostingan({ status: "menunggu" })).length : 0;
   const daftar = tab === "kegiatan" ? kegiatan : [];
   const [utama, ...lain] = daftar;
 
@@ -25,7 +26,7 @@ export default async function Update({ searchParams }) {
         <h1 className="text-4xl font-extrabold sm:text-6xl">Update</h1>
         {role === "admin" && <Link href="/admin/kegiatan" className="tombol">Buat kegiatan</Link>}
       </div>
-      {role === "admin" && <Link href="/admin/postingan" className="mt-3 inline-block font-bold underline">Persetujuan postingan</Link>}
+      {role === "admin" && <Link href="/admin/postingan" className="mt-3 inline-block font-bold underline">Persetujuan postingan ({antre})</Link>}
       <nav className="mt-6 flex border-b-4 border-foreground">
         {["kegiatan", "prestasi", "artikel"].map((t) => (
           <Link key={t} href={`/update?tab=${t}`} aria-current={t === tab ? "page" : undefined}

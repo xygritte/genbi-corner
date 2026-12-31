@@ -26,23 +26,31 @@ export async function simpan(form) {
   if (!teks("judul") || !teks("tanggal") || (id && !lama)) return { gagal: "Judul dan tanggal wajib diisi." };
 
   const slug = lama?.slug ?? `${teks("judul").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60)}-${Date.now().toString(36)}`;
+  const baru = [];
+  const tambah = async (file) => {
+    const path = await unggah(slug, file);
+    baru.push(path);
+    return path;
+  };
   try {
     const sampulBaru = form.get("sampul");
-    const sampul = sampulBaru?.size ? await unggah(slug, sampulBaru) : lama?.sampul ?? null;
+    const sampul = sampulBaru?.size ? await tambah(sampulBaru) : lama?.sampul ?? null;
     const dibuang = form.getAll("buang");
     const foto = (lama?.foto ?? []).filter((f) => !dibuang.includes(f));
-    for (const f of form.getAll("foto")) if (f.size) foto.push(await unggah(slug, f));
+    for (const f of form.getAll("foto")) if (f.size) foto.push(await tambah(f));
 
     const data = { slug, judul: teks("judul"), tanggal: teks("tanggal"), ringkasan: teks("ringkasan"), isi: teks("isi"), sampul, foto };
     const tabel = admin().from("kegiatan");
     const { error } = await (lama ? tabel.update(data).eq("id", lama.id) : tabel.insert(data));
     if (error) throw error;
+    baru.length = 0;
 
     const sisa = (lama?.foto ?? []).filter((f) => dibuang.includes(f));
     if (lama?.sampul && lama.sampul !== sampul) sisa.push(lama.sampul);
     if (sisa.length) await admin().storage.from("kegiatan").remove(sisa);
   } catch (e) {
     console.error("[KEGIATAN]", e.message);
+    if (baru.length) await admin().storage.from("kegiatan").remove(baru);
     return { gagal: "Belum tersimpan. Coba lagi." };
   }
   revalidatePath("/update");

@@ -36,9 +36,22 @@ async function baca(range, spreadsheetId) {
   return data.values ?? [];
 }
 
+// Data anggota di-cache 60 detik per instance agar kuota Sheets tidak cepat habis
+let simpanan, waktu = 0;
+function bacaAnggota() {
+  if (Date.now() - waktu > 60_000) {
+    waktu = Date.now();
+    simpanan = baca("Anggota!A1:Z998").catch((e) => {
+      waktu = 0;
+      throw e;
+    });
+  }
+  return simpanan;
+}
+
 function angka(v) {
   if (typeof v === "number") return v;
-  const karakterAngka = [...String(v ?? "")].filter(
+  const karakterAngka = [...String(v ?? "").replace(/,(\d{1,2}|-+)(?!\d)/, "")].filter(
     (karakter) =>
       (karakter >= "0" && karakter <= "9") || karakter === "-"
   );
@@ -73,7 +86,7 @@ function linkFoto(url) {
 }
 
 export async function ambilStruktur() {
-  const [judul = [], ...baris] = await baca("Anggota!A1:Z998");
+  const [judul = [], ...baris] = await bacaAnggota();
   const kolom = judul.map((j) => String(j).trim().toUpperCase());
   const indeks = (nama) => kolom.indexOf(nama);
 
@@ -110,7 +123,7 @@ export async function ambilStruktur() {
 
 // Hanya untuk server: berisi email, jangan diteruskan ke komponen client
 export async function ambilAnggota() {
-  const [judul = [], ...baris] = await baca("Anggota!A1:Z998");
+  const [judul = [], ...baris] = await bacaAnggota();
   const kolom = judul.map((j) => String(j).trim().toUpperCase());
   const ambil = (r, nama) => String(r[kolom.indexOf(nama)] ?? "").trim();
 

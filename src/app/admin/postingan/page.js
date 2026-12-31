@@ -7,7 +7,7 @@ import { putuskan } from "@/app/postingan/actions";
 
 export default async function Antrean() {
   if ((await ambilSesi()).role !== "admin") redirect("/login");
-  const daftar = await ambilPostingan({ status: "menunggu" });
+  const [daftar, tayang] = await Promise.all([ambilPostingan({ status: "menunggu" }), ambilPostingan({ status: "disetujui" })]);
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
@@ -24,6 +24,23 @@ export default async function Antrean() {
               <button name="status" value="disetujui" className="tombol">Setujui</button>
               <button name="status" value="ditolak" className="tombol bg-merah">Tolak</button>
             </form>
+          </KartuPostingan>
+        ))}
+      </ul>
+
+      <h2 className="mt-10 text-2xl font-extrabold">Sudah tayang</h2>
+      <ul className="mt-4 grid gap-6">
+        {tayang.map((p) => (
+          <KartuPostingan key={p.id} p={p}>
+            <details>
+              <summary className="cursor-pointer font-bold text-merah">Turunkan</summary>
+              <form action={putuskan} className="mt-2 flex flex-wrap gap-2">
+                <input type="hidden" name="id" value={p.id} />
+                <input type="hidden" name="diubah" value={p.diubah} />
+                <input name="alasan" required aria-label="Alasan diturunkan" placeholder="Alasan" className="min-h-12 w-full border-2 border-foreground/40 px-3" />
+                <button name="status" value="ditolak" className="tombol bg-merah">Ya, turunkan</button>
+              </form>
+            </details>
           </KartuPostingan>
         ))}
       </ul>

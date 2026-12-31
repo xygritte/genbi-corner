@@ -21,15 +21,16 @@ export async function simpanPostingan(form) {
   if (jenis === "artikel") {
     url = linkKompasiana(teks("url"));
     if (!url) return { gagal: "Gunakan link https dari kompasiana.com." };
-    const p = url === lama?.url && lama.gambar ? { gambar: lama.gambar } : await ambilPreview(url);
+    const p = url === lama?.url && lama.gambar && judul && isi ? { gambar: lama.gambar } : await ambilPreview(url);
     judul ||= p?.judul ?? "";
     isi ||= p?.ringkasan ?? "";
-    gambar = p?.gambar ?? null;
+    gambar = p?.gambar ?? (url === lama?.url ? lama.gambar : null);
   }
   if (!judul) return { gagal: "Judul belum terisi. Isi secara manual." };
 
   const files = form.getAll("foto").filter((f) => f.size).slice(0, 6);
   let foto = lama?.foto ?? [];
+  const baru = [];
   try {
     if (files.length) {
       foto = [];
@@ -40,6 +41,7 @@ export async function simpanPostingan(form) {
         const { error } = await bucket().upload(path, data, { contentType: "image/jpeg" });
         if (error) throw error;
         foto.push(path);
+        baru.push(path);
       }
     }
     // Setiap perubahan kembali menunggu persetujuan
@@ -47,9 +49,11 @@ export async function simpanPostingan(form) {
     const tabel = admin().from("postingan");
     const { error } = await (lama ? tabel.update(data).eq("id", lama.id) : tabel.insert(data));
     if (error) throw error;
+    baru.length = 0;
     if (files.length && lama?.foto.length) await bucket().remove(lama.foto);
   } catch (e) {
     console.error("[POSTINGAN]", e.message);
+    if (baru.length) await bucket().remove(baru);
     return { gagal: "Belum tersimpan. Coba lagi." };
   }
   segarkan();
