@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 
-function Sampul({ src }) {
-  return <div className="relative aspect-video bg-biru">{src && <Image src={src} alt="" fill unoptimized className="object-cover" />}</div>;
+function Sampul({ src, kelas = "" }) {
+  return <div className={`relative aspect-video bg-biru ${kelas}`}>{src && <Image src={src} alt="" fill unoptimized className="object-cover" />}</div>;
 }
 
 // Item terbaru jadi sorotan, sisanya kartu
@@ -12,11 +12,11 @@ export default function Sorotan({ daftar }) {
   return (
     <>
       <Link href={utama.href} className="panel mt-6 grid bg-foreground text-white md:grid-cols-[3fr_2fr]">
-        <Sampul src={utama.gambar} />
-        <div className="relative flex flex-col justify-end border-t-8 border-merah p-5 md:border-l-8 md:border-t-0 md:p-8">
+        <Sampul src={utama.gambar} kelas="md:aspect-auto md:h-full md:min-h-[24rem]" />
+        <div className="relative flex min-w-0 flex-col justify-end border-t-8 border-merah p-5 md:border-l-8 md:border-t-0 md:p-8 md:pt-20">
           <span className="pita absolute right-5 top-0 h-14 w-6" />
           <p>{utama.info}</p>
-          <h3 className="mt-2 break-words text-2xl font-extrabold md:text-4xl">{utama.judul}</h3>
+          <h3 className="mt-2 break-words line-clamp-4 text-2xl font-extrabold md:text-3xl">{utama.judul}</h3>
           <p className="mt-3 line-clamp-3">{utama.ringkasan}</p>
         </div>
       </Link>

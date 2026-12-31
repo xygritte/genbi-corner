@@ -51,17 +51,20 @@ export default function FormPostingan({ p, admin, nama }) {
             <select name="jenis" value={jenis} onChange={(e) => setJenis(e.target.value)} disabled={Boolean(p)} className={kolom}>
               <option value="artikel">Artikel Kompasiana</option>
               <option value="prestasi">Prestasi</option>
+              <option value="dokumentasi">Dokumentasi</option>
             </select>
           </label>
           {jenis === "artikel" && <label>Link artikel<input name="url" type="url" required defaultValue={p?.url ?? ""} className={kolom} /></label>}
-          <label>{jenis === "artikel" ? "Judul (kosongkan agar diambil otomatis)" : "Judul"}
+          {jenis !== "dokumentasi" && <label>{jenis === "artikel" ? "Judul (kosongkan agar diambil otomatis)" : "Judul"}
             <input name="judul" required={jenis === "prestasi"} maxLength={150} defaultValue={p?.judul} className={kolom} />
-          </label>
-          {jenis === "prestasi"
+          </label>}
+          {jenis === "dokumentasi"
+            ? <label>Caption<textarea name="isi" required rows={3} maxLength={500} defaultValue={p?.isi} className={kolom} /></label>
+            : jenis === "prestasi"
             ? <EditorTeks name="isi" label="Detail" defaultValue={p?.isi} />
             : <label>Ringkasan<textarea name="isi" rows={3} maxLength={200} defaultValue={p?.isi} className={kolom} /></label>}
-          <label>{jenis === "artikel" ? "Thumbnail" : "Foto dokumentasi (maksimal 6)"}
-            <input name="foto" type="file" accept="image/*" multiple={jenis === "prestasi"} className={kolom} />
+          <label>{jenis === "artikel" ? "Thumbnail" : "Gambar (maksimal 6)"}
+            <input name="foto" type="file" accept="image/*" multiple={jenis !== "artikel"} required={jenis === "dokumentasi" && !p?.foto.length} className={kolom} />
           </label>
           {pesan && <p role="alert" className="bg-merah/10 p-3">{pesan}</p>}
           <button disabled={proses} className="tombol disabled:opacity-60">{proses ? "Menyimpan…" : "Kirim"}</button>

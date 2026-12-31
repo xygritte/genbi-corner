@@ -22,12 +22,13 @@ export default async function Detail({ params }) {
     const penulis = email && (await ambilAnggota()).find((a) => a.email === email);
     if (penulis) profil = `/anggota/${kode(penulis.nim)}`;
   }
-  const sampul = p.foto[0] ? urlGambar(p.foto[0]) : p.gambar;
+  const dok = p.jenis === "dokumentasi";
+  const sampul = dok ? null : p.foto[0] ? urlGambar(p.foto[0]) : p.gambar;
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
       <Link href={`/update?tab=${p.jenis}`} className="font-bold text-merah">← Update</Link>
-      <h1 className="mt-4 text-3xl font-extrabold sm:text-5xl">{p.judul}</h1>
+      <h1 className={dok ? "sr-only" : "mt-4 text-3xl font-extrabold sm:text-5xl"}>{p.judul}</h1>
       <p className="mb-6 mt-2">
         {profil ? <Link href={profil} className="font-bold underline underline-offset-4 hover:text-merah">{p.nama} · Lihat profil</Link> : p.nama}
       </p>
@@ -39,7 +40,7 @@ export default async function Detail({ params }) {
       )}
       <IsiTeks teks={p.isi} />
       <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-        {p.foto.slice(1).map((f) => (
+        {p.foto.slice(dok ? 0 : 1).map((f) => (
           <li key={f} className="relative aspect-[4/3] border-2 border-foreground">
             <Image src={urlGambar(f)} alt="Dokumentasi" fill unoptimized className="object-cover" />
           </li>

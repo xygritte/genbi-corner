@@ -16,7 +16,7 @@ export async function simpanPostingan(form) {
 
   const lama = teks("id") ? (await ambilPostingan({ id: teks("id") }))[0] : null;
   if (teks("id") && lama?.penulis !== saya.id) return { gagal: "Ini bukan postingan Anda." };
-  const jenis = lama?.jenis ?? (teks("jenis") === "prestasi" ? "prestasi" : "artikel");
+  const jenis = lama?.jenis ?? (["prestasi", "dokumentasi"].includes(teks("jenis")) ? teks("jenis") : "artikel");
 
   let judul = teks("judul"), isi = teks("isi"), url = null, gambar = null;
   if (jenis === "artikel") {
@@ -26,6 +26,11 @@ export async function simpanPostingan(form) {
     judul ||= p?.judul ?? "";
     isi ||= p?.ringkasan ?? "";
     gambar = p?.gambar ?? (url === lama?.url ? lama.gambar : null);
+  }
+  if (jenis === "dokumentasi") {
+    if (!isi) return { gagal: "Caption wajib diisi." };
+    if (!lama?.foto.length && !form.getAll("foto").some((f) => f.size)) return { gagal: "Tambahkan minimal satu gambar." };
+    judul = isi.replace(/\s+/g, " ").slice(0, 80);
   }
   if (!judul) return { gagal: "Judul belum terisi. Isi secara manual." };
 
