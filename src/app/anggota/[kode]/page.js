@@ -13,14 +13,15 @@ export default async function ProfilAnggota({ params }) {
   const { role } = await ambilSesi();
   if (!role) redirect("/login");
   const { kode } = await params;
-  const orang = (await ambilAnggota()).find((a) => buatKode(a.nim) === kode);
+  const orang = (await ambilAnggota({ semua: true })).find((a) => buatKode(a.nim) === kode);
   if (!orang) notFound();
 
   // Postingan dicocokkan lewat id akun; anggota yang belum mendaftar belum punya
   const { data, error } = await admin().auth.admin.listUsers({ perPage: 1000 });
   if (error) console.error("[ANGGOTA]", error.message);
-  const id = data?.users.find((u) => u.email?.toLowerCase() === orang.email)?.id;
-  const postingan = id ? await ambilPostingan({ penulis: id, status: "disetujui" }) : [];
+  const id = orang.email && data?.users.find((u) => u.email?.toLowerCase() === orang.email)?.id;
+  // Postingan atas nama organisasi tidak ditampilkan sebagai milik pribadi
+  const postingan = id ? (await ambilPostingan({ penulis: id, status: "disetujui" })).filter((p) => p.nama !== "GenBI UNIDA") : [];
   const foto = (await ambilFoto()).get(orang.nim);
   const info = [["NIM", orang.nim], ["Divisi", orang.divisi], ["Prodi", orang.prodi], ["Semester", orang.semester], ["Kampus", orang.kampus]];
 

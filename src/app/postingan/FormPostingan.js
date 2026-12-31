@@ -6,7 +6,7 @@ import { simpanPostingan } from "./actions";
 
 const kolom = "mt-1 w-full border-2 border-foreground/40 bg-white px-3 py-2";
 
-export default function FormPostingan({ p }) {
+export default function FormPostingan({ p, admin, nama }) {
   const dialog = useRef(null);
   const [jenis, setJenis] = useState(p?.jenis ?? "artikel");
   const [proses, setProses] = useState(false);
@@ -39,6 +39,14 @@ export default function FormPostingan({ p }) {
       <dialog ref={dialog} className="m-auto max-h-[90dvh] w-[min(36rem,94vw)] border-2 border-foreground bg-background p-5 text-foreground backdrop:bg-foreground/70">
         <form key={versi} onSubmit={kirim} className="flex flex-col gap-4">
           <input type="hidden" name="id" value={p?.id ?? ""} />
+          {admin && (
+            <label>Unggah sebagai
+              <select name="sebagai" defaultValue={p?.nama === "GenBI UNIDA" ? "genbi" : "pribadi"} className={kolom}>
+                <option value="genbi">GenBI UNIDA (admin)</option>
+                <option value="pribadi">{nama} (anggota)</option>
+              </select>
+            </label>
+          )}
           <label>Jenis
             <select name="jenis" value={jenis} onChange={(e) => setJenis(e.target.value)} disabled={Boolean(p)} className={kolom}>
               <option value="artikel">Artikel Kompasiana</option>

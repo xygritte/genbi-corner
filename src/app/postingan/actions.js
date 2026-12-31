@@ -4,6 +4,7 @@ import { ambilSesi } from "@/lib/akses";
 import { ambilPostingan } from "@/lib/postingan";
 import { ambilPreview, linkKompasiana } from "@/lib/preview";
 import { admin } from "@/lib/supabase-admin";
+import { perluPersetujuan } from "@/lib/pengaturan";
 
 const segarkan = () => revalidatePath("/", "layout");
 const bucket = () => admin().storage.from("postingan");
@@ -44,8 +45,10 @@ export async function simpanPostingan(form) {
         baru.push(path);
       }
     }
-    // Setiap perubahan kembali menunggu persetujuan
-    const data = { penulis: saya.id, nama: saya.nama, jenis, judul, isi, url, gambar, foto, status: "menunggu", alasan: null, diubah: new Date().toISOString() };
+    // Postingan yang ditolak atau diturunkan tetap harus disetujui lagi
+    const status = lama?.status === "ditolak" || (await perluPersetujuan()) ? "menunggu" : "disetujui";
+    const nama = saya.role === "admin" && teks("sebagai") === "genbi" ? "GenBI UNIDA" : saya.nama;
+    const data = { penulis: saya.id, nama, jenis, judul, isi, url, gambar, foto, status, alasan: null, diubah: new Date().toISOString() };
     const tabel = admin().from("postingan");
     const { error } = await (lama ? tabel.update(data).eq("id", lama.id) : tabel.insert(data));
     if (error) throw error;
@@ -78,5 +81,12 @@ export async function putuskan(form) {
     .update({ status, alasan: status === "ditolak" ? String(form.get("alasan") ?? "") : null })
     .eq("id", form.get("id")).eq("diubah", form.get("diubah"));
   if (error) throw new Error(`[POSTINGAN] ${error.message}`);
+  segarkan();
+}
+
+export async function aturPersetujuan(form) {
+  if ((await ambilSesi()).role !== "admin") return;
+  const { error } = await admin().from("pengaturan").upsert({ kunci: "persetujuan", nilai: form.get("nilai") === "on" });
+  if (error) throw new Error(`[PENGATURAN] ${error.message}`);
   segarkan();
 }

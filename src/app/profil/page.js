@@ -10,7 +10,7 @@ import { hapusPostingan } from "@/app/postingan/actions";
 import UnggahFoto from "./UnggahFoto";
 
 export default async function Profil() {
-  const { id, email } = await ambilSesi();
+  const { id, email, role } = await ambilSesi();
   if (!email) redirect("/login");
   const saya = (await ambilAnggota()).find((a) => a.email === email);
   if (!saya) redirect("/login?ditolak=1");
@@ -51,14 +51,14 @@ export default async function Profil() {
       <section className="min-w-0 md:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="judul-blok">Postingan saya</h2>
-          <FormPostingan />
+          <FormPostingan admin={role === "admin"} nama={saya.nama} />
         </div>
         <ul className="mt-6 grid gap-6 md:grid-cols-2">
           {postingan.map((p) => (
             <KartuPostingan key={p.id} p={p}>
               <p className="font-bold capitalize">{p.status}{p.alasan && `: ${p.alasan}`}</p>
               <div className="flex flex-wrap items-center gap-4">
-                <FormPostingan key={p.diubah} p={p} />
+                <FormPostingan key={p.diubah} p={p} admin={role === "admin"} nama={saya.nama} />
                 <details>
                   <summary className="cursor-pointer font-bold text-merah">Hapus</summary>
                   <form action={hapusPostingan}>

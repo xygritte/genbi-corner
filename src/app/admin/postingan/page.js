@@ -3,15 +3,23 @@ import { redirect } from "next/navigation";
 import KartuPostingan from "@/components/KartuPostingan";
 import { ambilSesi } from "@/lib/akses";
 import { ambilPostingan } from "@/lib/postingan";
-import { putuskan } from "@/app/postingan/actions";
+import { perluPersetujuan } from "@/lib/pengaturan";
+import { aturPersetujuan, putuskan } from "@/app/postingan/actions";
 
 export default async function Antrean() {
   if ((await ambilSesi()).role !== "admin") redirect("/login");
   const [daftar, tayang] = await Promise.all([ambilPostingan({ status: "menunggu" }), ambilPostingan({ status: "disetujui" })]);
 
+  const wajib = await perluPersetujuan();
+
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
       <h1 className="text-3xl font-extrabold">Persetujuan</h1>
+      <form action={aturPersetujuan} className="panel mt-6 flex flex-wrap items-center justify-between gap-4 p-5">
+        <p className="font-bold">Persetujuan: {wajib ? "AKTIF" : "NONAKTIF"}</p>
+        <input type="hidden" name="nilai" value={wajib ? "off" : "on"} />
+        <button className="tombol">{wajib ? "Matikan" : "Aktifkan"}</button>
+      </form>
       {!daftar.length && <p className="panel mt-6 p-5">Tidak ada postingan yang menunggu.</p>}
       <ul className="mt-6 grid gap-6">
         {daftar.map((p) => (

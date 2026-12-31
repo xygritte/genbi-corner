@@ -122,7 +122,7 @@ export async function ambilStruktur() {
 }
 
 // Hanya untuk server: berisi email, jangan diteruskan ke komponen client
-export async function ambilAnggota() {
+export async function ambilAnggota({ semua = false } = {}) {
   const [judul = [], ...baris] = await bacaAnggota();
   const kolom = judul.map((j) => String(j).trim().toUpperCase());
   const ambil = (r, nama) => String(r[kolom.indexOf(nama)] ?? "").trim();
@@ -140,5 +140,5 @@ export async function ambilAnggota() {
       email: ambil(r, "EMAIL").toLowerCase(),
       peran: ambil(r, "PERAN").toLowerCase() === "admin" ? "admin" : "anggota",
     }))
-    .filter((a) => a.nim && a.nama && a.email);
+    .filter((a) => a.nim && a.nama && (semua || a.email));
 }
