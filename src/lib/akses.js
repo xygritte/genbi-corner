@@ -12,7 +12,7 @@ export const ambilSesi = cache(async () => {
   if (error || !email) return KOSONG;
   try {
     const orang = (await ambilAnggota()).find((a) => a.email === email);
-    return { email, role: orang?.peran ?? null, nama: orang?.nama ?? null };
+    return { id: data.claims.sub, email, role: orang?.peran ?? null, nama: orang?.nama ?? null };
   } catch (e) {
     console.error("[AKSES]", e);
     return { ...KOSONG, email };

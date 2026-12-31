@@ -3,14 +3,19 @@ import { redirect } from "next/navigation";
 import { ambilSesi } from "@/lib/akses";
 import { ambilAnggota } from "@/lib/sheets";
 import { ambilFoto } from "@/lib/foto";
+import KartuPostingan from "@/components/KartuPostingan";
+import { ambilPostingan } from "@/lib/postingan";
+import FormPostingan from "@/app/postingan/FormPostingan";
+import { hapusPostingan } from "@/app/postingan/actions";
 import UnggahFoto from "./UnggahFoto";
 
 export default async function Profil() {
-  const { email } = await ambilSesi();
+  const { id, email } = await ambilSesi();
   if (!email) redirect("/login");
   const saya = (await ambilAnggota()).find((a) => a.email === email);
   if (!saya) redirect("/login?ditolak=1");
   const foto = (await ambilFoto()).get(saya.nim);
+  const postingan = await ambilPostingan({ penulis: id });
 
   const data = [
     ["NIM", saya.nim], ["Divisi", saya.divisi], ["Prodi", saya.prodi], ["Semester", saya.semester],
@@ -43,6 +48,29 @@ export default async function Profil() {
         </dl>
         {saya.instagram && <a href={saya.instagram} target="_blank" rel="noopener noreferrer" className="tombol mt-6 w-full md:w-auto">Instagram</a>}
       </div>
+      <section className="min-w-0 md:col-span-2">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="judul-blok">Postingan saya</h2>
+          <FormPostingan />
+        </div>
+        <ul className="mt-6 grid gap-6 md:grid-cols-2">
+          {postingan.map((p) => (
+            <KartuPostingan key={p.id} p={p}>
+              <p className="font-bold capitalize">{p.status}{p.alasan && `: ${p.alasan}`}</p>
+              <div className="flex flex-wrap items-center gap-4">
+                <FormPostingan key={p.diubah} p={p} />
+                <details>
+                  <summary className="cursor-pointer font-bold text-merah">Hapus</summary>
+                  <form action={hapusPostingan}>
+                    <input type="hidden" name="id" value={p.id} />
+                    <button className="min-h-11 font-bold underline">Ya, hapus</button>
+                  </form>
+                </details>
+              </div>
+            </KartuPostingan>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 }

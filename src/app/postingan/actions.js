@@ -1,0 +1,78 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { ambilSesi } from "@/lib/akses";
+import { ambilPostingan } from "@/lib/postingan";
+import { ambilPreview, linkKompasiana } from "@/lib/preview";
+import { admin } from "@/lib/supabase-admin";
+
+const segarkan = () => revalidatePath("/", "layout");
+const bucket = () => admin().storage.from("postingan");
+
+export async function simpanPostingan(form) {
+  const saya = await ambilSesi();
+  if (!saya.role) return { gagal: "Silakan masuk dulu." };
+  const teks = (n) => String(form.get(n) ?? "").trim();
+
+  const lama = teks("id") ? (await ambilPostingan({ id: teks("id") }))[0] : null;
+  if (teks("id") && lama?.penulis !== saya.id) return { gagal: "Ini bukan postingan Anda." };
+  const jenis = lama?.jenis ?? (teks("jenis") === "prestasi" ? "prestasi" : "artikel");
+
+  let judul = teks("judul"), isi = teks("isi"), url = null, gambar = null;
+  if (jenis === "artikel") {
+    url = linkKompasiana(teks("url"));
+    if (!url) return { gagal: "Gunakan link https dari kompasiana.com." };
+    const p = url === lama?.url && lama.gambar ? { gambar: lama.gambar } : await ambilPreview(url);
+    judul ||= p?.judul ?? "";
+    isi ||= p?.ringkasan ?? "";
+    gambar = p?.gambar ?? null;
+  }
+  if (!judul) return { gagal: "Judul belum terisi. Isi secara manual." };
+
+  const files = form.getAll("foto").filter((f) => f.size).slice(0, 6);
+  let foto = lama?.foto ?? [];
+  try {
+    if (files.length) {
+      foto = [];
+      for (const f of files) {
+        const data = Buffer.from(await f.arrayBuffer());
+        if (data[0] !== 0xff || data[1] !== 0xd8) throw new Error("Bukan JPEG");
+        const path = `${saya.id}/${crypto.randomUUID()}.jpg`;
+        const { error } = await bucket().upload(path, data, { contentType: "image/jpeg" });
+        if (error) throw error;
+        foto.push(path);
+      }
+    }
+    // Setiap perubahan kembali menunggu persetujuan
+    const data = { penulis: saya.id, nama: saya.nama, jenis, judul, isi, url, gambar, foto, status: "menunggu", alasan: null, diubah: new Date().toISOString() };
+    const tabel = admin().from("postingan");
+    const { error } = await (lama ? tabel.update(data).eq("id", lama.id) : tabel.insert(data));
+    if (error) throw error;
+    if (files.length && lama?.foto.length) await bucket().remove(lama.foto);
+  } catch (e) {
+    console.error("[POSTINGAN]", e.message);
+    return { gagal: "Belum tersimpan. Coba lagi." };
+  }
+  segarkan();
+  return { ok: true };
+}
+
+export async function hapusPostingan(form) {
+  const saya = await ambilSesi();
+  const [p] = await ambilPostingan({ id: form.get("id") });
+  if (!p || (p.penulis !== saya.id && saya.role !== "admin")) return;
+  const { error } = await admin().from("postingan").delete().eq("id", p.id);
+  if (error) throw new Error(`[POSTINGAN] ${error.message}`);
+  if (p.foto.length) await bucket().remove(p.foto);
+  segarkan();
+}
+
+export async function putuskan(form) {
+  if ((await ambilSesi()).role !== "admin") return;
+  const status = form.get("status") === "disetujui" ? "disetujui" : "ditolak";
+  // Cocokkan "diubah": versi yang baru diedit penulis tidak ikut tersetujui
+  const { error } = await admin().from("postingan")
+    .update({ status, alasan: status === "ditolak" ? String(form.get("alasan") ?? "") : null })
+    .eq("id", form.get("id")).eq("diubah", form.get("diubah"));
+  if (error) throw new Error(`[POSTINGAN] ${error.message}`);
+  segarkan();
+}
