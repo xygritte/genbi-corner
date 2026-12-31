@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
 import { useRef } from "react";
 
 function Foto({ a, foto }) {
@@ -14,7 +15,9 @@ export default function KartuAnggota({ a, foto }) {
   const dialog = useRef(null);
   const jabatan = a.jabatan === "Anggota" ? a.divisi : a.jabatan;
   const studi = [a.prodi, a.semester && `SMT ${a.semester}`].filter(Boolean).join(" / ");
-  const nama = a.instagram ? (
+  const nama = a.href ? (
+    <Link href={a.href} className="relative underline-offset-4 hover:text-merah hover:underline">{a.nama}</Link>
+  ) : a.instagram ? (
     <a href={a.instagram} target="_blank" rel="noopener noreferrer" className="hover:text-merah hover:underline">{a.nama} ↗</a>
   ) : a.nama;
 
@@ -43,6 +46,7 @@ export default function KartuAnggota({ a, foto }) {
           <h3 className="text-lg font-extrabold leading-tight">{nama}</h3>
           <p className="mt-2">{studi}</p>
           <p className="tabular-nums">{a.nim}</p>
+          {a.href && <Link href={a.href} className="tombol mt-4 w-full">Lihat profil</Link>}
           <button type="button" onClick={() => dialog.current.close()} className="tombol mt-4 w-full">Tutup</button>
         </div>
       </dialog>

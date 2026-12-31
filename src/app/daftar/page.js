@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { kode } from "@/lib/kode";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase";
@@ -7,8 +7,6 @@ import { ambilAnggota } from "@/lib/sheets";
 
 const samar = (email) => email.replace(/^(.{2})[^@]*/, "$1***");
 
-// NIM tidak dikirim ke browser
-const kode = (nim) => createHash("sha256").update(`${process.env.SUPABASE_SECRET_KEY}:${nim}`).digest("hex").slice(0, 24);
 const JEDA = 10 * 60_000;
 
 async function kirim(form) {

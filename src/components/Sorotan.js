@@ -1,0 +1,38 @@
+import Image from "next/image";
+import Link from "next/link";
+
+function Sampul({ src }) {
+  return <div className="relative aspect-video bg-biru">{src && <Image src={src} alt="" fill unoptimized className="object-cover" />}</div>;
+}
+
+// Item terbaru jadi sorotan, sisanya kartu
+export default function Sorotan({ daftar }) {
+  const [utama, ...lain] = daftar;
+  if (!utama) return null;
+  return (
+    <>
+      <Link href={utama.href} className="panel mt-6 grid bg-foreground text-white md:grid-cols-[3fr_2fr]">
+        <Sampul src={utama.gambar} />
+        <div className="relative flex flex-col justify-end border-t-8 border-merah p-5 md:border-l-8 md:border-t-0 md:p-8">
+          <span className="pita absolute right-5 top-0 h-14 w-6" />
+          <p>{utama.info}</p>
+          <h3 className="mt-2 break-words text-2xl font-extrabold md:text-4xl">{utama.judul}</h3>
+          <p className="mt-3 line-clamp-3">{utama.ringkasan}</p>
+        </div>
+      </Link>
+      <ul className="mt-8 grid gap-6 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">
+        {lain.map((k) => (
+          <li key={k.href} className="panel">
+            <Link href={k.href} className="block h-full">
+              <Sampul src={k.gambar} />
+              <div className="border-t-4 border-merah p-4">
+                <p className="text-sm">{k.info}</p>
+                <h3 className="mt-1 break-words text-lg font-extrabold leading-tight">{k.judul}</h3>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
