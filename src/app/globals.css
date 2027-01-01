@@ -29,5 +29,4 @@
   .judul-blok { @apply inline-block bg-foreground py-2 pl-4 pr-10 text-base font-bold text-white sm:text-xl; clip-path: polygon(0 0,100% 0,calc(100% - 20px) 100%,0 100%); }
 }
 
-.memuat { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(0 48 73 / 0.7); }
-.memuat:popover-open { display: grid; place-items: center; }
+.memuat { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(0 48 73 / 0.7); }
