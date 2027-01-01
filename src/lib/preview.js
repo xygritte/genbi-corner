@@ -1,3 +1,5 @@
+import { keTanggal } from "@/lib/tanggal";
+
 const HOST = ["kompasiana.com", "www.kompasiana.com"];
 
 export function linkKompasiana(teks) {
@@ -30,7 +32,9 @@ export async function ambilPreview(alamat) {
       if (!res.ok) break;
       const html = (await res.text()).slice(0, 500_000);
       const gambar = meta(html, "og:image");
-      return { judul: meta(html, "og:title"), ringkasan: meta(html, "og:description").slice(0, 200), gambar: gambar.startsWith("https://") ? gambar : null };
+      const terbit = meta(html, "article:published_time") || meta(html, "content_PublishedDate")
+        || html.match(/"datePublished"\s*:\s*"([^"]+)"/)?.[1];
+      return { tanggal: terbit ? keTanggal(terbit) : null, judul: meta(html, "og:title"), ringkasan: meta(html, "og:description").slice(0, 200), gambar: gambar.startsWith("https://") ? gambar : null };
     }
   } catch (e) {
     console.error("[PREVIEW]", e.message);

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import IsiTeks from "@/components/IsiTeks";
+import { tanggalId } from "@/lib/kegiatan";
 import { ambilSesi } from "@/lib/akses";
 import { ambilPostingan, urlGambar } from "@/lib/postingan";
 import { kode } from "@/lib/kode";
@@ -31,6 +32,7 @@ export default async function Detail({ params }) {
       <h1 className={dok ? "sr-only" : "mt-4 text-3xl font-extrabold sm:text-5xl"}>{p.judul}</h1>
       <p className="mb-6 mt-2">
         {profil ? <Link href={profil} className="font-bold underline underline-offset-4 hover:text-merah">{p.nama} · Lihat profil</Link> : p.nama}
+        {p.tanggal && ` · ${tanggalId(p.tanggal)}`}
       </p>
       {p.url && <a href={p.url} target="_blank" rel="noopener noreferrer" className="tombol mb-6">Baca di Kompasiana</a>}
       {sampul && (

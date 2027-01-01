@@ -19,8 +19,8 @@ export default async function Update({ searchParams }) {
       info: `Kegiatan · ${tanggalId(k.tanggal)}${adalahVideo(k.sampul) ? " · ▶ Video" : ""}`, ringkasan: k.ringkasan, gambar: gambarSampul(k),
     })),
     ...postingan.map((p) => ({
-      jenis: p.jenis, waktu: p.diubah, href: `/postingan/${p.id}`, judul: p.judul,
-      info: `${p.jenis === "dokumentasi" && p.url ? "▶ Video" : p.jenis[0].toUpperCase() + p.jenis.slice(1)} · ${p.nama} · ${tanggalId(p.diubah)}`,
+      jenis: p.jenis, waktu: p.tanggal ?? p.diubah, href: `/postingan/${p.id}`, judul: p.judul,
+      info: `${p.jenis === "dokumentasi" && p.url ? "▶ Video" : p.jenis[0].toUpperCase() + p.jenis.slice(1)} · ${p.nama} · ${tanggalId(p.tanggal ?? p.diubah)}`,
       pop: p.jenis === "dokumentasi" ? { foto: p.foto.map(urlGambar), video: p.url, caption: p.isi } : null,
       ringkasan: p.jenis === "artikel" ? p.isi : "", gambar: p.foto[0] ? urlGambar(p.foto[0]) : p.gambar,
     })),

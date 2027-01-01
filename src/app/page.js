@@ -15,6 +15,7 @@ export default async function Home() {
     })
   ));
   const k = kegiatan[0];
+  postingan.sort((a, b) => Date.parse(b.tanggal ?? b.diubah) - Date.parse(a.tanggal ?? a.diubah));
 
   return (
     <>

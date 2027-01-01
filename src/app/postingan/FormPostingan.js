@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import EditorTeks from "@/components/EditorTeks";
 import { kecilkan } from "@/lib/kecilkan";
+import { tanggalFoto } from "@/lib/tanggal";
 import { simpanPostingan } from "./actions";
 
 const kolom = "mt-1 w-full border-2 border-foreground/40 bg-white px-3 py-2";
@@ -14,6 +15,19 @@ export default function FormPostingan({ p, admin, nama, teks, kelas = "tombol" }
   const [proses, setProses] = useState(false);
   const [pesan, setPesan] = useState("");
   const [versi, setVersi] = useState(0);
+  const [tanggal, setTanggal] = useState(p?.tanggal ?? "");
+  const [catatan, setCatatan] = useState("");
+  const manual = useRef(false);
+
+  async function pilihFoto(e) {
+    const files = [...e.target.files].slice(0, 6);
+    if (jenis !== "dokumentasi" || video || manual.current || !files.length) return;
+    // Ambil tanggal pengambilan paling awal; EXIF lebih dipercaya daripada waktu berkas
+    const semua = await Promise.all(files.map(tanggalFoto));
+    const pasti = semua.filter((x) => x.pasti);
+    setTanggal((pasti.length ? pasti : semua).map((x) => x.tanggal).sort()[0] ?? "");
+    setCatatan(pasti.length ? "Diambil dari data foto." : "Foto tidak menyimpan tanggal pengambilan. Periksa perkiraan ini.");
+  }
 
   async function kirim(e) {
     e.preventDefault();
@@ -26,7 +40,12 @@ export default function FormPostingan({ p, admin, nama, teks, kelas = "tombol" }
       for (const f of files) form.append("foto", await kecilkan(f, 1000), "foto.jpg");
       const hasil = await simpanPostingan(form);
       if (hasil.ok) {
-        if (!p) setVersi((v) => v + 1); // kosongkan form
+        if (!p) {
+          setVersi((v) => v + 1); // kosongkan form
+          setTanggal("");
+          setCatatan("");
+          manual.current = false;
+        }
         dialog.current.close();
       } else setPesan(hasil.gagal);
     } catch {
@@ -75,8 +94,15 @@ export default function FormPostingan({ p, admin, nama, teks, kelas = "tombol" }
             ? <EditorTeks name="isi" label="Detail" defaultValue={p?.isi} />
             : <label>Ringkasan<textarea name="isi" rows={3} maxLength={200} defaultValue={p?.isi} className={kolom} /></label>}
           <label>{jenis === "artikel" ? "Thumbnail" : video ? "Sampul (opsional)" : "Gambar (maksimal 6)"}
-            <input key={video ? "v" : "g"} name="foto" type="file" accept="image/*" multiple={jenis !== "artikel" && !video} required={jenis === "dokumentasi" && !video && !(p && !p.url && p.foto.length)} className={kolom} />
+            <input key={video ? "v" : "g"} onChange={pilihFoto} name="foto" type="file" accept="image/*" multiple={jenis !== "artikel" && !video} required={jenis === "dokumentasi" && !video && !(p && !p.url && p.foto.length)} className={kolom} />
           </label>
+          {jenis !== "prestasi" && (
+            <label>Tanggal{jenis === "artikel" || video ? " (kosongkan agar diambil otomatis)" : " pengambilan"}
+              <input name="tanggal" type="date" value={tanggal} className={kolom}
+                onChange={(e) => { manual.current = true; setTanggal(e.target.value); setCatatan(""); }} />
+              {catatan && <span className="mt-1 block text-sm">{catatan}</span>}
+            </label>
+          )}
           {pesan && <p role="alert" className="bg-merah/10 p-3">{pesan}</p>}
           <button disabled={proses} className="tombol disabled:opacity-60">{proses ? "Menyimpan…" : "Kirim"}</button>
           <button type="button" onClick={() => dialog.current.close()} className="min-h-11 font-bold">Batal</button>

@@ -5,6 +5,7 @@ import { ambilPostingan } from "@/lib/postingan";
 import { ambilPreview, linkKompasiana } from "@/lib/preview";
 import { admin } from "@/lib/supabase-admin";
 import { bacaVideo, lengkapiTautan } from "@/lib/video";
+import { tanggalVideo } from "@/lib/tanggal";
 import { perluPersetujuan } from "@/lib/pengaturan";
 
 const segarkan = () => revalidatePath("/", "layout");
@@ -20,10 +21,15 @@ export async function simpanPostingan(form) {
   const jenis = lama?.jenis ?? (["prestasi", "dokumentasi"].includes(teks("jenis")) ? teks("jenis") : "artikel");
 
   let judul = teks("judul"), isi = teks("isi"), url = null, gambar = null;
+  const input = /^\d{4}-\d\d-\d\d$/.test(teks("tanggal")) ? teks("tanggal") : null;
+  let tanggal = jenis === "prestasi" ? null : input;
+  // Ambil dari sumber bila kosong, atau tautan diganti tetapi tanggalnya tidak
+  const otomatis = () => !input || Boolean(lama && url !== lama.url && input === lama.tanggal);
   if (jenis === "artikel") {
     url = linkKompasiana(teks("url"));
     if (!url) return { gagal: "Gunakan link https dari kompasiana.com." };
-    const p = url === lama?.url && lama.gambar && judul && isi ? { gambar: lama.gambar } : await ambilPreview(url);
+    const p = url === lama?.url && lama.gambar && judul && isi && input ? { gambar: lama.gambar } : await ambilPreview(url);
+    if (otomatis()) tanggal = p?.tanggal ?? null;
     judul ||= p?.judul ?? "";
     isi ||= p?.ringkasan ?? "";
     gambar = p?.gambar ?? (url === lama?.url ? lama.gambar : null);
@@ -34,6 +40,7 @@ export async function simpanPostingan(form) {
     const v = bacaVideo(url);
     if (!v) return { gagal: "Gunakan tautan video YouTube, Instagram, atau TikTok." };
     gambar = v.sampul ?? null;
+    if (otomatis()) tanggal = await tanggalVideo(url);
   }
   if (jenis === "dokumentasi") {
     if (!isi) return { gagal: "Caption wajib diisi." };
@@ -63,7 +70,7 @@ export async function simpanPostingan(form) {
     // Postingan yang ditolak atau diturunkan tetap harus disetujui lagi
     const status = lama?.status === "ditolak" || (await perluPersetujuan()) ? "menunggu" : "disetujui";
     const nama = saya.role === "admin" && teks("sebagai") === "genbi" ? "GenBI UNIDA" : saya.nama;
-    const data = { penulis: saya.id, nama, jenis, judul, isi, url, gambar, foto, status, alasan: null, diubah: new Date().toISOString() };
+    const data = { penulis: saya.id, nama, jenis, judul, isi, tanggal, url, gambar, foto, status, alasan: null, diubah: new Date().toISOString() };
     const tabel = admin().from("postingan");
     const { error } = await (lama ? tabel.update(data).eq("id", lama.id) : tabel.insert(data));
     if (error) throw error;
