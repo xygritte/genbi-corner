@@ -28,7 +28,7 @@ export default async function Navbar() {
             <NavLink href="/">Beranda</NavLink>
             <NavLink href="/update">Update</NavLink>
             <NavLink href="/struktur">Struktur</NavLink>
-            {role && <NavLink href="/keuangan">Keuangan</NavLink>}
+            {role === "admin" && <NavLink href="/keuangan">Keuangan</NavLink>}
             {role === "admin" && <NavLink href="/admin">Admin</NavLink>}
             {role && <NavLink href="/profil">Profil</NavLink>}
             {!email && <NavLink href="/login">Masuk</NavLink>}
