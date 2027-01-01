@@ -1,3 +1,5 @@
+import Memuat from "@/components/Memuat";
+
 export default function Loading() {
-  return <p role="status" className="wadah py-16 text-center">Memuat data…</p>;
+  return <Memuat />;
 }

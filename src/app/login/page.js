@@ -1,3 +1,4 @@
+import { TungguForm } from "@/components/Memuat";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase";
@@ -21,6 +22,7 @@ export default async function Login({ searchParams }) {
   return (
     <main className="wadah py-16">
       <form action={masuk} className="panel mx-auto max-w-md p-8">
+        <TungguForm teks="Masuk…" />
         <span className="pita" />
         <h1 className="text-3xl font-bold">Masuk anggota</h1>
         {PESAN[pesan] && <p role="alert" className="mt-4 bg-background p-3">{PESAN[pesan]}</p>}

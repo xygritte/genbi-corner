@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { ambilSesi } from "@/lib/akses";
 import NavLink from "./NavLink";
+import { TungguForm } from "@/components/Memuat";
 
 async function keluar() {
   "use server";
@@ -29,10 +30,11 @@ export default async function Navbar() {
             {/* {role && <NavLink href="/keuangan">Keuangan</NavLink>} */}
             <NavLink href="/struktur">Struktur</NavLink>
             {role && <NavLink href="/profil">Profil</NavLink>}
+            {role === "admin" && <NavLink href="/admin">Admin</NavLink>}
             {!email && <NavLink href="/login">Masuk</NavLink>}
           </nav>
           {email && (
-            <form action={keluar}><button className="min-h-11 font-bold uppercase text-merah">Keluar</button></form>
+            <form action={keluar}><TungguForm teks="Keluar…" /><button className="min-h-11 font-bold uppercase text-merah">Keluar</button></form>
           )}
         </div>
       </header>

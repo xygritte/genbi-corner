@@ -1,3 +1,4 @@
+import { TungguForm } from "@/components/Memuat";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { ambilSesi } from "@/lib/akses";
@@ -15,7 +16,8 @@ export default async function Profil() {
   const saya = (await ambilAnggota()).find((a) => a.email === email);
   if (!saya) redirect("/login?ditolak=1");
   const foto = (await ambilFoto()).get(saya.nim);
-  const postingan = await ambilPostingan({ penulis: id });
+  // Postingan atas nama GenBI UNIDA dikelola di /admin
+  const postingan = (await ambilPostingan({ penulis: id })).filter((p) => p.nama !== "GenBI UNIDA");
 
   const data = [
     ["NIM", saya.nim], ["Divisi", saya.divisi], ["Prodi", saya.prodi], ["Semester", saya.semester],
@@ -62,6 +64,7 @@ export default async function Profil() {
                 <details>
                   <summary className="cursor-pointer font-bold text-merah">Hapus</summary>
                   <form action={hapusPostingan}>
+                    <TungguForm teks="Menghapus…" />
                     <input type="hidden" name="id" value={p.id} />
                     <button className="min-h-11 font-bold underline">Ya, hapus</button>
                   </form>

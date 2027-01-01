@@ -1,13 +1,14 @@
 "use client";
 import { useRef, useState } from "react";
 import EditorTeks from "@/components/EditorTeks";
+import Memuat from "@/components/Memuat";
 import { kecilkan } from "@/lib/kecilkan";
 import { tanggalFoto } from "@/lib/tanggal";
 import { simpanPostingan } from "./actions";
 
 const kolom = "mt-1 w-full border-2 border-foreground/40 bg-white px-3 py-2";
 
-export default function FormPostingan({ p, admin, nama, teks, kelas = "tombol" }) {
+export default function FormPostingan({ p, admin, nama, teks, kelas = "tombol", sebagai = "pribadi" }) {
   const dialog = useRef(null);
   const [jenis, setJenis] = useState(p?.jenis ?? "artikel");
   const [bentuk, setBentuk] = useState(p?.jenis === "dokumentasi" && p.url ? "video" : "gambar");
@@ -62,7 +63,7 @@ export default function FormPostingan({ p, admin, nama, teks, kelas = "tombol" }
           <input type="hidden" name="id" value={p?.id ?? ""} />
           {admin && (
             <label>Unggah sebagai
-              <select name="sebagai" defaultValue={p?.nama === "GenBI UNIDA" ? "genbi" : "pribadi"} className={kolom}>
+              <select name="sebagai" defaultValue={p ? (p.nama === "GenBI UNIDA" ? "genbi" : "pribadi") : sebagai} className={kolom}>
                 <option value="genbi">GenBI UNIDA (admin)</option>
                 <option value="pribadi">{nama} (anggota)</option>
               </select>
@@ -104,6 +105,7 @@ export default function FormPostingan({ p, admin, nama, teks, kelas = "tombol" }
             </label>
           )}
           {pesan && <p role="alert" className="bg-merah/10 p-3">{pesan}</p>}
+          {proses && <Memuat teks="Mengunggah…" />}
           <button disabled={proses} className="tombol disabled:opacity-60">{proses ? "Menyimpan…" : "Kirim"}</button>
           <button type="button" onClick={() => dialog.current.close()} className="min-h-11 font-bold">Batal</button>
         </form>

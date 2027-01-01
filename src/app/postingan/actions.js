@@ -17,7 +17,9 @@ export async function simpanPostingan(form) {
   const teks = (n) => String(form.get(n) ?? "").trim();
 
   const lama = teks("id") ? (await ambilPostingan({ id: teks("id") }))[0] : null;
-  if (teks("id") && lama?.penulis !== saya.id) return { gagal: "Ini bukan postingan Anda." };
+  // Postingan GenBI UNIDA dikelola semua admin; lainnya hanya oleh penulisnya
+  const boleh = lama && (lama.nama === "GenBI UNIDA" ? saya.role === "admin" : lama.penulis === saya.id);
+  if (teks("id") && !boleh) return { gagal: "Ini bukan postingan Anda." };
   const jenis = lama?.jenis ?? (["prestasi", "dokumentasi"].includes(teks("jenis")) ? teks("jenis") : "artikel");
 
   let judul = teks("judul"), isi = teks("isi"), url = null, gambar = null;
@@ -69,8 +71,9 @@ export async function simpanPostingan(form) {
     }
     // Postingan yang ditolak atau diturunkan tetap harus disetujui lagi
     const status = lama?.status === "ditolak" || (await perluPersetujuan()) ? "menunggu" : "disetujui";
-    const nama = saya.role === "admin" && teks("sebagai") === "genbi" ? "GenBI UNIDA" : saya.nama;
-    const data = { penulis: saya.id, nama, jenis, judul, isi, tanggal, url, gambar, foto, status, alasan: null, diubah: new Date().toISOString() };
+    const milikLain = lama && lama.penulis !== saya.id;
+    const nama = saya.role === "admin" && (milikLain || teks("sebagai") === "genbi") ? "GenBI UNIDA" : saya.nama;
+    const data = { penulis: lama?.penulis ?? saya.id, nama, jenis, judul, isi, tanggal, url, gambar, foto, status, alasan: null, diubah: new Date().toISOString() };
     const tabel = admin().from("postingan");
     const { error } = await (lama ? tabel.update(data).eq("id", lama.id) : tabel.insert(data));
     if (error) throw error;
@@ -89,7 +92,7 @@ export async function simpanPostingan(form) {
 export async function hapusPostingan(form) {
   const saya = await ambilSesi();
   const [p] = await ambilPostingan({ id: form.get("id") });
-  if (!p || (p.penulis !== saya.id && saya.role !== "admin")) return;
+  if (!p || (saya.role !== "admin" && (p.penulis !== saya.id || p.nama === "GenBI UNIDA"))) return;
   const { error } = await admin().from("postingan").delete().eq("id", p.id);
   if (error) throw new Error(`[POSTINGAN] ${error.message}`);
   if (p.foto.length) await bucket().remove(p.foto);

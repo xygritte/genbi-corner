@@ -7,6 +7,9 @@ import KartuAnggota from "./KartuAnggota";
 
 const posisi = (j) => (URUTAN.indexOf(j) < 0 ? URUTAN.length : URUTAN.indexOf(j));
 
+// Foto dari Storage disajikan dalam ukuran kecil
+const kecil = (url, nim) => url && `/foto-kecil?f=${encodeURIComponent(nim)}.jpg&v=${new URL(url).searchParams.get("v")}`;
+
 export default async function Struktur() {
   const [data, foto, { role }] = await Promise.all([ambilStruktur(), ambilFoto(), ambilSesi()]);
 
@@ -21,7 +24,7 @@ export default async function Struktur() {
             <h2 className="judul-blok">{kelompok === "BPH" ? "Badan Pengurus Harian" : kelompok}</h2>
             {/* HP: 3 kolom. Layar lebih besar: kolom bertambah mengikuti lebar */}
             <ul className="mt-4 grid grid-cols-3 gap-2.5 sm:mt-6 sm:grid-cols-[repeat(auto-fill,minmax(270px,1fr))] sm:gap-7">
-              {orang.map((a, i) => <KartuAnggota key={i} a={role ? { ...a, href: a.nim ? `/anggota/${kode(a.nim)}` : "" } : { ...a, nim: "", prodi: "", semester: "" }} foto={foto.get(a.nim) || a.foto_url} />)}
+              {orang.map((a, i) => <KartuAnggota key={i} a={role ? { ...a, href: a.nim ? `/anggota/${kode(a.nim)}` : "" } : { ...a, nim: "", prodi: "", semester: "" }} foto={kecil(foto.get(a.nim), a.nim) || a.foto_url} />)}
             </ul>
           </section>
         );

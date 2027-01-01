@@ -1,3 +1,4 @@
+import { TungguForm } from "@/components/Memuat";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 
@@ -34,6 +35,7 @@ export default async function BuatSandi({ searchParams }) {
           </>
         ) : (
           <form action={simpan}>
+            <TungguForm teks="Menyimpan…" />
             <input type="hidden" name="token" value={token_hash} />
             {gagal && <p role="alert" className="mt-4 bg-merah/10 p-3">Minimal 8 karakter dan kedua isian harus sama.</p>}
             <label className="mt-5 block">Kata sandi baru

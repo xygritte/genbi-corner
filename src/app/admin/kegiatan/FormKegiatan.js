@@ -1,4 +1,5 @@
 "use client";
+import Memuat from "@/components/Memuat";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import EditorTeks from "@/components/EditorTeks";
@@ -59,6 +60,7 @@ export default function FormKegiatan({ k }) {
         <label key={f} className="flex items-center gap-2"><input type="checkbox" name="buang" value={f} />Hapus foto {i + 1}</label>
       ))}
       {pesan && <p role="alert" className="bg-merah/10 p-3">{pesan}</p>}
+      {proses && <Memuat teks="Mengunggah…" />}
       <button disabled={proses} className="tombol disabled:opacity-60">{proses ? "Menyimpan…" : "Simpan"}</button>
     </form>
   );

@@ -1,11 +1,11 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 function Foto({ a, foto }) {
   return foto ? (
-    <Image src={foto} alt={`Foto ${a.nama}`} fill unoptimized className="object-cover" />
+    // Dimuat sejak awal agar tidak ada kotak kosong saat digulir
+    <img src={foto} alt={`Foto ${a.nama}`} loading="eager" fetchPriority="low" decoding="async" className="absolute inset-0 size-full object-cover" />
   ) : (
     <span aria-hidden="true" className="grid h-full place-items-center text-4xl font-extrabold text-biru sm:text-8xl">{a.nama[0]}</span>
   );
@@ -13,6 +13,7 @@ function Foto({ a, foto }) {
 
 export default function KartuAnggota({ a, foto }) {
   const dialog = useRef(null);
+  const [buka, setBuka] = useState(false);
   const jabatan = a.jabatan === "Anggota" ? a.divisi : a.jabatan;
   const studi = [a.prodi, a.semester && `SMT ${a.semester}`].filter(Boolean).join(" / ");
   const nama = a.href ? (
@@ -37,10 +38,10 @@ export default function KartuAnggota({ a, foto }) {
       </div>
 
       {/* Di HP seluruh kartu membuka detail */}
-      <button type="button" aria-label={`Detail ${a.nama}`} onClick={() => dialog.current.showModal()} className="absolute inset-0 sm:hidden" />
-      <dialog ref={dialog} onClick={(e) => e.target === dialog.current && dialog.current.close()}
+      <button type="button" aria-label={`Detail ${a.nama}`} onClick={() => { setBuka(true); dialog.current.showModal(); }} className="absolute inset-0 sm:hidden" />
+      <dialog ref={dialog} onClose={() => setBuka(false)} onClick={(e) => e.target === dialog.current && dialog.current.close()}
         className="m-auto w-[min(20rem,90vw)] border-2 border-foreground bg-white p-0 text-foreground backdrop:bg-foreground/70">
-        <div className="relative aspect-[4/5] max-h-[50dvh] w-full bg-background"><Foto a={a} foto={foto} /></div>
+        <div className="relative aspect-[4/5] max-h-[50dvh] w-full bg-background">{buka && <Foto a={a} foto={foto} />}</div>
         <div className="p-4">
           <p className="font-bold uppercase text-merah">{jabatan}</p>
           <h3 className="text-lg font-extrabold leading-tight">{nama}</h3>

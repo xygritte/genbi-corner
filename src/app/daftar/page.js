@@ -1,3 +1,4 @@
+import { TungguForm } from "@/components/Memuat";
 import { kode } from "@/lib/kode";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -38,6 +39,7 @@ export default async function Daftar({ searchParams }) {
   return (
     <main className="wadah py-16">
       <form action={kirim} className="panel mx-auto max-w-md p-8">
+        <TungguForm teks="Mengirim…" />
         <span className="pita" />
         <h1 className="text-3xl font-bold">Daftar atau lupa sandi</h1>
         {terkirim && <p role="status" className="mt-4 bg-background p-3">Tautan dikirim ke {terkirim}. Periksa juga folder spam.</p>}

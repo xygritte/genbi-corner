@@ -1,4 +1,5 @@
 "use client";
+import Memuat from "@/components/Memuat";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -61,6 +62,7 @@ export default function UnggahFoto() {
 
   return (
     <>
+      {sedangProses && <Memuat teks="Mengunggah foto…" />}
       <label
         className={`tombol mt-4 w-full cursor-pointer text-center ${
           sedangProses ? "pointer-events-none opacity-60" : ""

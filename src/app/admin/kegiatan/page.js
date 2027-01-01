@@ -1,3 +1,4 @@
+import { TungguForm } from "@/components/Memuat";
 import { redirect } from "next/navigation";
 import { ambilSesi } from "@/lib/akses";
 import { cariKegiatan } from "@/lib/kegiatan";
@@ -17,6 +18,7 @@ export default async function KelolaKegiatan({ searchParams }) {
         <details className="mt-8">
           <summary className="cursor-pointer font-bold text-merah">Hapus kegiatan</summary>
           <form action={hapus} className="mt-3">
+            <TungguForm teks="Menghapus…" />
             <input type="hidden" name="id" value={k.id} />
             <button className="tombol bg-merah">Ya, hapus permanen</button>
           </form>

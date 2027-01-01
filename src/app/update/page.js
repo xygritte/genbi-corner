@@ -11,7 +11,6 @@ export default async function Update({ searchParams }) {
   const { tab = "semua", n } = await searchParams;
   const batas = Math.max(13, Number(n) || 13); // muat bertahap agar halaman tetap ringan
   const [{ role, nama }, kegiatan, postingan] = await Promise.all([ambilSesi(), ambilKegiatan(), ambilPostingan({ status: "disetujui" })]);
-  const antre = role === "admin" ? (await ambilPostingan({ status: "menunggu" })).length : 0;
 
   const daftar = [
     ...kegiatan.map((k) => ({
@@ -35,7 +34,6 @@ export default async function Update({ searchParams }) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-4xl font-extrabold sm:text-6xl">Update</h1>
       </div>
-      {role === "admin" && <Link href="/admin/postingan" className="mt-3 inline-block font-bold underline">Persetujuan postingan ({antre})</Link>}
       <nav className="mt-6 flex overflow-x-auto border-b-4 border-foreground">
         {TAB.map((t) => (
           <Link key={t} href={`/update?tab=${t}`} aria-current={t === tab ? "page" : undefined}
