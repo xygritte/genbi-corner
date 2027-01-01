@@ -27,10 +27,10 @@ export default async function Navbar() {
           <nav aria-label="Menu utama" className="fixed inset-x-0 bottom-0 z-20 flex border-t-2 border-foreground bg-white pb-[env(safe-area-inset-bottom)] md:static md:gap-6 md:border-0 md:bg-transparent md:pb-0">
             <NavLink href="/">Beranda</NavLink>
             <NavLink href="/update">Update</NavLink>
-            {/* {role && <NavLink href="/keuangan">Keuangan</NavLink>} */}
             <NavLink href="/struktur">Struktur</NavLink>
-            {role && <NavLink href="/profil">Profil</NavLink>}
+            {role && <NavLink href="/keuangan">Keuangan</NavLink>}
             {role === "admin" && <NavLink href="/admin">Admin</NavLink>}
+            {role && <NavLink href="/profil">Profil</NavLink>}
             {!email && <NavLink href="/login">Masuk</NavLink>}
           </nav>
           {email && (
